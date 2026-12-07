@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0%25'%20stop-color='%234f46e5'/%3E%3Cstop%20offset='50%25'%20stop-color='%237c3aed'/%3E%3Cstop%20offset='100%25'%20stop-color='%23f43f5e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='url%28%23g%29'/%3E%3Cpath%20d='M5%2020.5c3.5-1.2%207.2-.8%2010.2.8V27c-3-1.4-6.7-1.7-10.2-.6v-5.9zm22%200c-3.5-1.2-7.2-.8-10.2.8V27c3-1.4%206.7-1.7%2010.2-.6v-5.9z'%20fill='white'%20opacity='0.92'/%3E%3Cpath%20d='M21.5%204.8c-1.4%200-2.6.8-3.2%202-.5-.2-1.1-.3-1.7-.3-3.2%200-5.8%202.2-6.5%205.2L6.8%2014.5l3%20.5c.7%202%202.5%203.4%204.7%203.6v2.1h1.8v-2.1c3.1-.3%205.5-2.9%205.5-6.1%200-1.1-.3-2.1-.8-3l2.1-1.1-1.6-1.3c.1-.4.2-.8.2-1.2%200-.4-.1-.8-.2-1.1zm-1.8%202.6c.5%200%20.8.4.8.8s-.3.8-.8.8-.8-.3-.8-.8.3-.8.8-.8z'%20fill='white'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0%25'%20stop-color='%234f46e5'/%3E%3Cstop%20offset='50%25'%20stop-color='%237c3aed'/%3E%3Cstop%20offset='100%25'%20stop-color='%23f43f5e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='url%28%23g%29'/%3E%3Cpath%20d='M5%2020.5c3.5-1.2%207.2-.8%2010.2.8V27c-3-1.4-6.7-1.7-10.2-.6v-5.9zm22%200c-3.5-1.2-7.2-.8-10.2.8V27c3-1.4%206.7-1.7%2010.2-.6v-5.9z'%20fill='white'%20opacity='0.92'/%3E%3Cpath%20d='M21.5%204.8c-1.4%200-2.6.8-3.2%202-.5-.2-1.1-.3-1.7-.3-3.2%200-5.8%202.2-6.5%205.2L6.8%2014.5l3%20.5c.7%202%202.5%203.4%204.7%203.6v2.1h1.8v-2.1c3.1-.3%205.5-2.9%205.5-6.1%200-1.1-.3-2.1-.8-3l2.1-1.1-1.6-1.3c.1-.4.2-.8.2-1.2%200-.4-.1-.8-.2-1.1zm-1.8%202.6c.5%200%20.8.4.8.8s-.3.8-.8.8-.8-.3-.8-.8.3-.8.8-.8z'%20fill='white'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Keklik - YKS Konu Bazlı Takip Programı</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -563,19 +564,17 @@
         },
         {
           id: 'tyt-matematik',
-          name: 'Matematik',
-          shortName: 'Matematik',
-          defaultQuestions: 40,
+          name: 'TYT Matematik',
+          shortName: 'TYT Mat',
+          defaultQuestions: 20,
           icon: 'calculator',
           color: 'blue',
           subBranches: [
-            { id: 'all', name: 'Tüm TYT Matematik (40 Soru)', questions: 40 },
-            { id: 'TYT Matematik', name: 'Sadece Cebir & Problemler (30 Soru)', questions: 30 },
-            { id: 'TYT Geometri', name: 'Sadece TYT Geometri (10 Soru)', questions: 10 }
+            { id: 'all', name: 'TYT Matematik (Cebir & Sayılar)', questions: 20 }
           ],
           groups: [
             {
-              groupName: 'TYT Matematik',
+              groupName: 'TYT Matematik (Sayılar & Cebir)',
               topics: [
                 'Temel Kavramlar',
                 'Sayı Basamakları',
@@ -589,14 +588,6 @@
                 'Üslü Sayılar',
                 'Köklü Sayılar',
                 'Çarpanlara Ayırma ve Özdeşlikler',
-                'Oran – Orantı',
-                'Sayı ve Kesir Problemleri',
-                'Yaş Problemleri',
-                'Hareket (Hız) Problemleri',
-                'İşçi (Emek) Problemleri',
-                'Yüzde ve Kâr-Zarar Problemleri',
-                'Karışım Problemleri',
-                'Grafik Okuma ve Rutin Olmayan Problemler',
                 'Mantık',
                 'Kümeler ve Kartezyen Çarpım',
                 'Veri – İstatistik (Merkezi Eğilim ve Yayılım)',
@@ -606,9 +597,53 @@
                 'Permütasyon – Kombinasyon – Binom',
                 'Olasılık (Temel)'
               ]
-            },
+            }
+          ]
+        },
+        {
+          id: 'tyt-problemler',
+          name: 'Problemler',
+          shortName: 'Problemler',
+          defaultQuestions: 12,
+          icon: 'percent',
+          color: 'cyan',
+          subBranches: [
+            { id: 'all', name: 'Problemler Branş Denemesi (12 Soru)', questions: 12 }
+          ],
+          groups: [
             {
-              groupName: 'TYT Geometri',
+              groupName: 'Problemler',
+              topics: [
+                'Oran – Orantı',
+                'Sayı Problemleri',
+                'Kesir Problemleri',
+                'Yaş Problemleri',
+                'Hareket (Hız) Problemleri',
+                'İşçi (Emek) Problemleri',
+                'Yüzde Problemleri',
+                'Kâr – Zarar Problemleri',
+                'Karışım Problemleri',
+                'Grafik ve Tablo Okuma Problemleri',
+                'Rutin Olmayan Problemler'
+              ]
+            }
+          ]
+        },
+        {
+          id: 'geometri',
+          name: 'Geometri',
+          shortName: 'Geometri',
+          defaultQuestions: 10,
+          icon: 'triangle',
+          color: 'teal',
+          subBranches: [
+            { id: 'all', name: 'Tüm Geometri (10 Soru)', questions: 10 },
+            { id: 'TYT Geometri', name: 'TYT Geometri (10 Soru)', questions: 10 },
+            { id: 'AYT Geometri', name: 'AYT Geometri (10 Soru)', questions: 10 }
+          ],
+          groups: [
+            {
+              groupName: 'Üçgenler & Temel Geometri',
               topics: [
                 'Doğruda ve Üçgende Açılar',
                 'Dik Üçgen (Pisagor ve Öklid)',
@@ -616,15 +651,28 @@
                 'Üçgende Açıortay ve Kenarortay',
                 'Üçgende Eşlik ve Benzerlik',
                 'Üçgende Açı-Kenar Bağıntıları',
-                'Üçgende Alan',
+                'Üçgende Alan'
+              ]
+            },
+            {
+              groupName: 'Çokgenler, Dörtgenler & Çember',
+              topics: [
                 'Çokgenler',
                 'Dörtgenler (Genel)',
                 'Yamuk ve Paralelkenar',
                 'Eşkenar Dörtgen, Dikdörtgen, Kare ve Deltoid',
-                'Çemberde Açı ve Uzunluk',
-                'Dairede Alan',
-                'Katı Cisimler (Prizma, Piramit, Silindir, Koni, Küre)',
-                'Nokta ve Doğru Analitiği (Temel)'
+                'Çemberde Açı, Teğet ve Kiriş Özellikleri',
+                'Dairede Alan ve Çevre'
+              ]
+            },
+            {
+              groupName: 'Analitik, Dönüşüm & Katı Cisimler',
+              topics: [
+                'Noktanın Analitik İncelenmesi',
+                'Doğrunun Analitik İncelenmesi',
+                'Dönüşüm Geometrisi (Öteleme, Dönme, Simetri)',
+                'Çemberin Analitik İncelenmesi',
+                'Katı Cisimler (Prizma, Piramit, Silindir, Koni, Küre)'
               ]
             }
           ]
@@ -698,14 +746,12 @@
         {
           id: 'ayt-matematik',
           name: 'AYT Matematik',
-          shortName: 'Matematik',
-          defaultQuestions: 40,
+          shortName: 'AYT Mat',
+          defaultQuestions: 30,
           icon: 'sigma',
           color: 'violet',
           subBranches: [
-            { id: 'all', name: 'Tüm AYT Matematik (40 Soru)', questions: 40 },
-            { id: 'AYT Matematik', name: 'Sadece AYT Matematik (30 Soru)', questions: 30 },
-            { id: 'AYT Geometri', name: 'Sadece AYT Geometri (10 Soru)', questions: 10 }
+            { id: 'all', name: 'AYT Matematik (30 Soru)', questions: 30 }
           ],
           groups: [
             {
@@ -728,20 +774,6 @@
                 'Türevin Uygulamaları (Artan-Azalan, Ekstremum, Maks-Min Problemleri)',
                 'Belirsiz İntegral ve Değişken Değiştirme',
                 'Belirli İntegral ve Alan Hesabı'
-              ]
-            },
-            {
-              groupName: 'AYT Geometri',
-              topics: [
-                'Üçgenlerde İleri Uygulamalar ve Alan-Benzerlik',
-                'Çokgenler ve Dörtgenler (AYT Düzeyi)',
-                'Çemberde Açı, Teğet ve Kiriş Özellikleri',
-                'Dairede Alan ve Çevre (AYT Düzeyi)',
-                'Noktanın Analitik İncelenmesi',
-                'Doğrunun Analitik İncelenmesi',
-                'Dönüşüm Geometrisi (Öteleme, Dönme, Simetri)',
-                'Çemberin Analitik İncelenmesi',
-                'Katı Cisimler (Silindir, Koni, Küre, Prizma, Piramit)'
               ]
             }
           ]
@@ -1178,7 +1210,32 @@
     function getSubjectsForLevel(level) {
       if (level === 'tyt') return CURRICULUM.tyt;
       const tr = TRACKS[state.track] || TRACKS.sayisal;
-      return CURRICULUM.ayt.filter(s => tr.aytIds.includes(s.id));
+      const aytList = CURRICULUM.ayt.filter(s => tr.aytIds.includes(s.id));
+      if (state.track === 'sayisal' || state.track === 'esit_agirlik' || !state.track) {
+        const geo = CURRICULUM.tyt.find(s => s.id === 'geometri');
+        if (geo && !aytList.some(s => s.id === 'geometri')) {
+          return [...aytList.slice(0, 1), geo, ...aytList.slice(1)];
+        }
+      }
+      return aytList;
+    }
+
+    function getUniqueSubjects() {
+      const seen = new Set();
+      const res = [];
+      getSubjectsForLevel('tyt').forEach(sub => {
+        if (!seen.has(sub.id)) {
+          seen.add(sub.id);
+          res.push({ ...sub, lvl: sub.id === 'geometri' ? 'TYT/AYT' : 'TYT' });
+        }
+      });
+      getSubjectsForLevel('ayt').forEach(sub => {
+        if (!seen.has(sub.id)) {
+          seen.add(sub.id);
+          res.push({ ...sub, lvl: 'AYT' });
+        }
+      });
+      return res;
     }
 
     let pcFileHandle = null;
@@ -2345,8 +2402,12 @@
     // 7C. KONU CHECKLIST MERKEZİ (TAMAMLANAN / SIKINTILI / TAMAMLANMAYAN)
     // =========================================================================
     function renderChecklistView() {
-      const levels = state.checklistLevel === 'all' ? ['tyt', 'ayt'] : [state.checklistLevel];
-      const availableSubjects = levels.flatMap(lvl => getSubjectsForLevel(lvl).map(sub => ({ ...sub, lvl })));
+      let availableSubjects = [];
+      if (state.checklistLevel === 'all') {
+        availableSubjects = getUniqueSubjects();
+      } else {
+        availableSubjects = getSubjectsForLevel(state.checklistLevel).map(sub => ({ ...sub, lvl: sub.id === 'geometri' ? 'TYT/AYT' : state.checklistLevel }));
+      }
 
       if (state.checklistSubjectId !== 'all' && !availableSubjects.some(s => s.id === state.checklistSubjectId)) {
         state.checklistSubjectId = 'all';
@@ -2602,9 +2663,11 @@
     const SUBJECT_QUICK_TRIALS = {
       'tyt-turkce': ['Paragraf Denemesi', 'Dil Bilgisi Denemesi', 'Anlam Bilgisi Denemesi', 'Yazım & Noktalama Denemesi'],
       'tyt-sosyal': ['TYT Tarih Denemesi', 'TYT Coğrafya Denemesi', 'TYT Felsefe Denemesi', 'TYT Din Kültürü Denemesi'],
-      'tyt-matematik': ['TYT Matematik İlk 12 Konu Denemesi', 'Problemler Denemesi', 'TYT Geometri Denemesi', 'PKO (Permütasyon-Kombinasyon-Olasılık) Denemesi', 'Fonksiyon-Polinom Denemesi'],
+      'tyt-matematik': ['TYT Matematik İlk 12 Konu Denemesi', 'Temel Kavramlar & Sayılar Denemesi', 'PKO (Permütasyon-Kombinasyon-Olasılık) Denemesi', 'Fonksiyon & Polinom Denemesi'],
+      'tyt-problemler': ['Problemler Karma Deneme', 'Sayı – Kesir – Yaş Problemleri Denemesi', 'Hız – İşçi – Yüzde – Karışım Denemesi', 'Rutin Olmayan Problemler Denemesi'],
+      'geometri': ['Üçgenler Denemesi', 'Çokgenler & Dörtgenler Denemesi', 'Çember & Daire Denemesi', 'Analitik Geometri Denemesi', 'Katı Cisimler Denemesi', 'Karma Geometri Denemesi'],
       'tyt-fen': ['TYT Fizik Denemesi', 'TYT Kimya Denemesi', 'TYT Biyoloji Denemesi', 'Optik & Dalgalar Denemesi'],
-      'ayt-matematik': ['AYT Matematik İlk 10 Soru Denemesi', 'LTİ (Limit-Türev-İntegral) Denemesi', 'Analitik Geometri Denemesi', 'AYT Geometri Denemesi', 'Trigonometri Denemesi', 'Logaritma & Diziler Denemesi', 'Parabol & Eşitsizlik Denemesi'],
+      'ayt-matematik': ['AYT Matematik İlk 10 Soru Denemesi', 'LTİ (Limit-Türev-İntegral) Denemesi', 'Trigonometri Denemesi', 'Logaritma & Diziler Denemesi', 'Parabol & Eşitsizlik Denemesi'],
       'ayt-fizik': ['AYT Mekanik Denemesi', 'Elektrik & Manyetizma Denemesi', 'Çembersel & Harmonik Hareket Denemesi', 'Modern Fizik Denemesi'],
       'ayt-kimya': ['Gazlar & Çözeltiler Denemesi', 'Hız, Denge & Asit-Baz Denemesi', 'Elektrokimya Denemesi', 'Organik Kimya Denemesi'],
       'ayt-biyoloji': ['İnsan Fizyolojisi (Sistemler) Denemesi', 'Genden Proteine & Enerji Denemesi', 'Bitki Biyolojisi Denemesi'],
@@ -2696,8 +2759,7 @@
         return true;
       });
       const baseList = [
-        ...getSubjectsForLevel('tyt').map(s => ({ ...s, lvl: 'TYT' })),
-        ...getSubjectsForLevel('ayt').map(s => ({ ...s, lvl: 'AYT' })),
+        ...getUniqueSubjects(),
         ...trackTrials
       ];
       const order = Array.isArray(state.plannerSubjectOrder) ? state.plannerSubjectOrder : [];
@@ -2840,10 +2902,7 @@
     }
 
     function getRecommendedWeakTopics() {
-      const regularSubjects = [
-        ...getSubjectsForLevel('tyt').map(s => ({ ...s, lvl: 'TYT' })),
-        ...getSubjectsForLevel('ayt').map(s => ({ ...s, lvl: 'AYT' }))
-      ];
+      const regularSubjects = getUniqueSubjects();
       const buckets = [];
       regularSubjects.forEach(sub => {
         const bd = getTopicBreakdown(sub.id);
@@ -2856,8 +2915,8 @@
           const isStuck = meta.status === 'stuck';
           const isReview = meta.status === 'review';
           const isStudying = meta.status === 'studying';
-          // Priority: Çalışmama Rağmen Olmuyor (+18), Tekrar Gerekli (+15), Yanlış (*3), Boş (*2), Çalışılıyor (+5)
-          const score = (isStuck ? 18 : 0) + (isReview ? 15 : 0) + (w * 3) + (b * 2) + (isStudying ? 5 : 0);
+          // 2x Priority for Çalışmama Rağmen Olmuyor (+36 vs Tekrar Gerekli +15)
+          const score = (isStuck ? 36 : 0) + (isReview ? 15 : 0) + (w * 3) + (b * 2) + (isStudying ? 5 : 0);
           if (score > 0) {
             subItems.push({
               subjectId: sub.id,
@@ -3431,6 +3490,12 @@
     // =========================================================================
     // 11. EVENT LISTENERS
     // =========================================================================
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       renderApp();
@@ -3733,7 +3798,13 @@
 
           // 1. ONLY that week's actual weak / review / studying topics (no whole-year dump)
           const recs = getRecommendedWeakTopics();
-          const combinedQueue = recs.map(r => ({ subjectId: r.subjectId, topic: r.topic }));
+          const combinedQueue = [];
+          recs.forEach(r => {
+            combinedQueue.push({ subjectId: r.subjectId, topic: r.topic });
+            if (r.isStuck) {
+              combinedQueue.push({ subjectId: r.subjectId, topic: `${r.topic} (2. Tekrar)` });
+            }
+          });
 
           // 2. Also interleave Branş Denemeleri across the week
           const bransTrials = getTrackBransTrials();
@@ -3806,9 +3877,35 @@
           const sel = document.getElementById('planner-cell-topic-select');
           let optHtml = `<option value="">-- Konu veya Konu Denemesi seç --</option>`;
           if (trialRow) {
-            optHtml += `<optgroup label="Konu Denemeleri">` +
-              trialRow.topics.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('') +
-              `</optgroup>`;
+            const tr = state.track || 'sayisal';
+            const unifiedGroups = [
+              { label: 'TYT Türkçe Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['tyt-turkce'] || [] },
+              { label: 'TYT Matematik Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['tyt-matematik'] || [] },
+              { label: 'Problemler Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['tyt-problemler'] || [] },
+              { label: 'Geometri Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['geometri'] || [] }
+            ];
+            if (tr === 'sayisal' || tr === 'esit_agirlik') {
+              unifiedGroups.push({ label: 'AYT Matematik Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['ayt-matematik'] || [] });
+            }
+            if (tr === 'sayisal') {
+              unifiedGroups.push({ label: 'TYT Fen Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['tyt-fen'] || [] });
+              unifiedGroups.push({ label: 'AYT Fizik Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['ayt-fizik'] || [] });
+              unifiedGroups.push({ label: 'AYT Kimya Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['ayt-kimya'] || [] });
+              unifiedGroups.push({ label: 'AYT Biyoloji Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['ayt-biyoloji'] || [] });
+            } else {
+              unifiedGroups.push({ label: 'AYT Edebiyat Konu Denemeleri', items: SUBJECT_QUICK_TRIALS['ayt-edebiyat'] || [] });
+              unifiedGroups.push({ label: 'TYT & AYT Sosyal Konu Denemeleri', items: [...(SUBJECT_QUICK_TRIALS['tyt-sosyal'] || []), ...(SUBJECT_QUICK_TRIALS['ayt-tarih1'] || []), ...(SUBJECT_QUICK_TRIALS['ayt-cografya1'] || [])] });
+              if (tr === 'sozel') {
+                unifiedGroups.push({ label: 'AYT Sosyal-2 & Felsefe Grubu Denemeleri', items: [...(SUBJECT_QUICK_TRIALS['ayt-tarih2'] || []), ...(SUBJECT_QUICK_TRIALS['ayt-cografya2'] || []), ...(SUBJECT_QUICK_TRIALS['ayt-felsefe'] || []), ...(SUBJECT_QUICK_TRIALS['ayt-din'] || [])] });
+              }
+            }
+            unifiedGroups.forEach(ug => {
+              if (ug.items.length > 0) {
+                optHtml += `<optgroup label="${escapeHtml(ug.label)}">` +
+                  ug.items.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('') +
+                  `</optgroup>`;
+              }
+            });
           } else {
             const quickTrials = SUBJECT_QUICK_TRIALS[subId] || [];
             if (quickTrials.length > 0) {
