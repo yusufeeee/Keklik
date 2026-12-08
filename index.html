@@ -844,6 +844,18 @@
           ],
           groups: [
             {
+              groupName: 'AYT İlk 10 Soru (TYT Temelli Konular)',
+              topics: [
+                'Temel Kavramlar (Sayılar, Tek-Çift, Ardışık Sayılar)',
+                'Sayı Basamakları ve Bölme – Bölünebilme',
+                'Asal Çarpanlar ve EBOB – EKOK',
+                'Rasyonel Sayılar, Basit Eşitsizlikler ve Mutlak Değer',
+                'Üslü ve Köklü Sayılar',
+                'Çarpanlara Ayırma ve Özdeşlikler',
+                'Mantık ve Kümeler'
+              ]
+            },
+            {
               groupName: 'AYT Matematik',
               topics: [
                 'Polinomlar ve Polinom Bölmesi',
@@ -5410,6 +5422,254 @@
         document.getElementById('end-day-modal').classList.add('hidden');
         renderApp();
         showToast(`Günü bitirdin! ${formatMinutesToHours(totalMins)} Ders Programı'na kaydedildi.`);
+      });
+
+      // Genel Deneme Modal Logic
+      const genelModal = document.getElementById('genel-exam-modal');
+      function renderGenelSectionsInputs(type, existingSections = []) {
+        const cfg = getGenelSectionsConfig(type);
+        const container = document.getElementById('genel-sections-container');
+        container.innerHTML = cfg.map(sec => {
+          const prev = existingSections.find(x => x.key === sec.key) || { correct: '', wrong: '' };
+          return `
+            <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div class="col-span-12 sm:col-span-5">
+                <p class="text-xs font-bold text-slate-800">${escapeHtml(sec.label)}</p>
+                <p class="text-[10px] text-slate-500">Maks ${sec.max} soru</p>
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <input type="number" min="0" max="${sec.max}" placeholder="D" value="${prev.correct !== '' ? prev.correct : ''}"
+                  data-genel-sec-d="${sec.key}" data-genel-sec-label="${escapeHtml(sec.label)}"
+                  class="w-full px-2 py-1.5 rounded-lg border border-emerald-300 text-xs font-bold text-center bg-white" />
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <input type="number" min="0" max="${sec.max}" placeholder="Y" value="${prev.wrong !== '' ? prev.wrong : ''}"
+                  data-genel-sec-y="${sec.key}"
+                  class="w-full px-2 py-1.5 rounded-lg border border-rose-300 text-xs font-bold text-center bg-white" />
+              </div>
+              <div class="col-span-4 sm:col-span-3 text-right">
+                <span data-genel-sec-net="${sec.key}" class="text-xs font-extrabold text-indigo-700">0.00 Net</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+        updateGenelTotalPreview();
+      }
+
+      function updateGenelTotalPreview() {
+        let sum = 0;
+        document.querySelectorAll('[data-genel-sec-d]').forEach(dInp => {
+          const k = dInp.dataset.genelSecD;
+          const yInp = document.querySelector(`[data-genel-sec-y="${k}"]`);
+          const d = Number(dInp.value || 0);
+          const y = Number(yInp ? yInp.value : 0);
+          const net = d - (y / 4);
+          sum += net;
+          const netEl = document.querySelector(`[data-genel-sec-net="${k}"]`);
+          if (netEl) netEl.textContent = `${net.toFixed(2)} Net`;
+        });
+        document.getElementById('genel-total-net-preview').textContent = sum.toFixed(2);
+      }
+
+      function getGenelSubjectsForType(type) {
+        return getSubjectsForLevel(type === 'AYT' ? 'ayt' : 'tyt');
+      }
+
+      function renderGenelTopicPicker() {
+        const type = document.getElementById('genel-type').value;
+        const subjects = getGenelSubjectsForType(type);
+        if (genelTopicSubjectFilter !== 'all' && !subjects.some(sub => sub.id === genelTopicSubjectFilter)) {
+          genelTopicSubjectFilter = 'all';
+        }
+
+        const pillsEl = document.getElementById('genel-subject-pills');
+        pillsEl.innerHTML = [
+          `<button type="button" data-genel-sub-filter="all" class="shrink-0 px-3 py-1 rounded-lg text-xs font-bold border ${genelTopicSubjectFilter === 'all' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-700 border-slate-200'}">Tüm Dersler</button>`,
+          ...subjects.map(sub => `
+            <button type="button" data-genel-sub-filter="${sub.id}" class="shrink-0 px-3 py-1 rounded-lg text-xs font-bold border ${genelTopicSubjectFilter === sub.id ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-700 border-slate-200'}">${escapeHtml(sub.shortName)}</button>
+          `)
+        ].join('');
+
+        const query = (document.getElementById('genel-topic-search').value || '').trim().toLowerCase();
+        const listEl = document.getElementById('genel-topics-list');
+        const targetSubs = genelTopicSubjectFilter === 'all' ? subjects : subjects.filter(sub => sub.id === genelTopicSubjectFilter);
+
+        let html = '';
+        targetSubs.forEach(sub => {
+          sub.groups.forEach(g => {
+            const matched = g.topics.filter(t => t.toLowerCase().includes(query));
+            if (matched.length === 0) return;
+            html += `<div class="px-3 py-1.5 bg-slate-50 text-[11px] font-bold uppercase text-slate-500 tracking-wider">${escapeHtml(sub.shortName)} • ${escapeHtml(g.groupName)}</div>`;
+            matched.forEach(t => {
+              const key = `${sub.id}::${t}`;
+              const wCnt = formGenelWrongDraft[key] || 0;
+              const bCnt = formGenelBlankDraft[key] || 0;
+              html += `
+                <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${(wCnt > 0 || bCnt > 0) ? 'bg-slate-50' : ''}">
+                  <span class="text-xs sm:text-sm text-slate-800 font-medium flex-1 min-w-[150px]">${escapeHtml(t)}</span>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <div class="flex items-center gap-1">
+                      <span class="text-[10px] font-bold text-rose-600">Y</span>
+                      <button type="button" data-genel-w-dec="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center">−</button>
+                      <span class="w-5 text-center text-xs font-bold ${wCnt > 0 ? 'text-rose-600' : 'text-slate-400'}">${wCnt}</span>
+                      <button type="button" data-genel-w-inc="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold flex items-center justify-center">+</button>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <span class="text-[10px] font-bold text-amber-600">B</span>
+                      <button type="button" data-genel-b-dec="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center">−</button>
+                      <span class="w-5 text-center text-xs font-bold ${bCnt > 0 ? 'text-amber-600' : 'text-slate-400'}">${bCnt}</span>
+                      <button type="button" data-genel-b-inc="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold flex items-center justify-center">+</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            });
+          });
+        });
+
+        listEl.innerHTML = html || `<p class="p-4 text-xs text-slate-500 text-center">Aramanızla eşleşen konu bulunamadı.</p>`;
+        const totalW = Object.values(formGenelWrongDraft).reduce((sum, v) => sum + (v || 0), 0);
+        const totalB = Object.values(formGenelBlankDraft).reduce((sum, v) => sum + (v || 0), 0);
+        document.getElementById('genel-mistakes-summary').textContent = `${totalW} Yanlış • ${totalB} Boş`;
+      }
+
+      window.openGenelModal = function(entryId = null) {
+        if (entryId) {
+          const g = (state.genelEntries || []).find(x => x.id === entryId);
+          if (!g) return;
+          document.getElementById('genel-modal-title').textContent = 'Genel Denemeyi Düzenle';
+          document.getElementById('genel-entry-id').value = g.id;
+          document.getElementById('genel-type').value = g.type;
+          document.getElementById('genel-publisher').value = g.publisher;
+          document.getElementById('genel-date').value = g.date;
+          document.getElementById('genel-duration').value = g.duration || '';
+          document.getElementById('genel-note').value = g.note || '';
+          formGenelWrongDraft = { ...(g.wrongTopics || {}) };
+          formGenelBlankDraft = { ...(g.blankTopics || {}) };
+          genelTopicSubjectFilter = 'all';
+          document.getElementById('genel-topic-search').value = '';
+          renderGenelSectionsInputs(g.type, g.sections || []);
+          renderGenelTopicPicker();
+        } else {
+          document.getElementById('genel-modal-title').textContent = 'Yeni Genel Deneme Ekle';
+          document.getElementById('genel-entry-id').value = '';
+          document.getElementById('genel-type').value = state.examLevel === 'ayt' ? 'AYT' : 'TYT';
+          document.getElementById('genel-publisher').value = '';
+          document.getElementById('genel-date').value = getLocalTodayIso();
+          document.getElementById('genel-duration').value = '';
+          document.getElementById('genel-note').value = '';
+          formGenelWrongDraft = {};
+          formGenelBlankDraft = {};
+          genelTopicSubjectFilter = 'all';
+          document.getElementById('genel-topic-search').value = '';
+          renderGenelSectionsInputs(document.getElementById('genel-type').value, []);
+          renderGenelTopicPicker();
+        }
+        genelModal.classList.remove('hidden');
+      };
+
+      document.getElementById('btn-close-genel-modal').addEventListener('click', () => genelModal.classList.add('hidden'));
+      document.getElementById('btn-cancel-genel-modal').addEventListener('click', () => genelModal.classList.add('hidden'));
+      document.getElementById('genel-type').addEventListener('change', (e) => {
+        genelTopicSubjectFilter = 'all';
+        renderGenelSectionsInputs(e.target.value, []);
+        renderGenelTopicPicker();
+      });
+      document.getElementById('genel-topic-search').addEventListener('input', renderGenelTopicPicker);
+      document.getElementById('genel-subject-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-genel-sub-filter]');
+        if (!btn) return;
+        genelTopicSubjectFilter = btn.dataset.genelSubFilter;
+        renderGenelTopicPicker();
+      });
+      document.getElementById('genel-topics-list').addEventListener('click', (e) => {
+        const wInc = e.target.closest('[data-genel-w-inc]');
+        if (wInc) {
+          const k = wInc.dataset.genelWInc;
+          formGenelWrongDraft[k] = (formGenelWrongDraft[k] || 0) + 1;
+          renderGenelTopicPicker();
+          return;
+        }
+        const wDec = e.target.closest('[data-genel-w-dec]');
+        if (wDec) {
+          const k = wDec.dataset.genelWDec;
+          if ((formGenelWrongDraft[k] || 0) > 1) formGenelWrongDraft[k] -= 1;
+          else delete formGenelWrongDraft[k];
+          renderGenelTopicPicker();
+          return;
+        }
+        const bInc = e.target.closest('[data-genel-b-inc]');
+        if (bInc) {
+          const k = bInc.dataset.genelBInc;
+          formGenelBlankDraft[k] = (formGenelBlankDraft[k] || 0) + 1;
+          renderGenelTopicPicker();
+          return;
+        }
+        const bDec = e.target.closest('[data-genel-b-dec]');
+        if (bDec) {
+          const k = bDec.dataset.genelBDec;
+          if ((formGenelBlankDraft[k] || 0) > 1) formGenelBlankDraft[k] -= 1;
+          else delete formGenelBlankDraft[k];
+          renderGenelTopicPicker();
+        }
+      });
+      document.getElementById('genel-sections-container').addEventListener('input', updateGenelTotalPreview);
+      document.getElementById('genel-exam-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const gId = document.getElementById('genel-entry-id').value;
+        const type = document.getElementById('genel-type').value;
+        const sections = [];
+        let totalNet = 0;
+        document.querySelectorAll('[data-genel-sec-d]').forEach(dInp => {
+          const k = dInp.dataset.genelSecD;
+          const label = dInp.dataset.genelSecLabel;
+          const yInp = document.querySelector(`[data-genel-sec-y="${k}"]`);
+          const c = Number(dInp.value || 0);
+          const w = Number(yInp ? yInp.value : 0);
+          const net = Number((c - w / 4).toFixed(2));
+          totalNet += net;
+          sections.push({ key: k, label, correct: c, wrong: w, net });
+        });
+        const cleanGenelW = {};
+        Object.entries(formGenelWrongDraft).forEach(([k, v]) => {
+          if (v > 0) {
+            cleanGenelW[k] = v;
+            const sep = k.indexOf('::');
+            if (sep !== -1) markTopicAsReview(k.slice(0, sep), k.slice(sep + 2));
+          }
+        });
+        const cleanGenelB = {};
+        Object.entries(formGenelBlankDraft).forEach(([k, v]) => {
+          if (v > 0) {
+            cleanGenelB[k] = v;
+            const sep = k.indexOf('::');
+            if (sep !== -1) markTopicAsReview(k.slice(0, sep), k.slice(sep + 2));
+          }
+        });
+        const payload = {
+          id: gId || ('genel-' + Date.now()),
+          type,
+          publisher: document.getElementById('genel-publisher').value.trim(),
+          date: document.getElementById('genel-date').value,
+          duration: document.getElementById('genel-duration').value ? Number(document.getElementById('genel-duration').value) : null,
+          sections,
+          wrongTopics: cleanGenelW,
+          blankTopics: cleanGenelB,
+          totalNet: Number(totalNet.toFixed(2)),
+          note: document.getElementById('genel-note').value.trim()
+        };
+        if (!state.genelEntries) state.genelEntries = [];
+        if (gId) {
+          const idx = state.genelEntries.findIndex(x => x.id === gId);
+          if (idx !== -1) state.genelEntries[idx] = payload;
+          showToast('Genel deneme güncellendi!');
+        } else {
+          state.genelEntries.push(payload);
+          showToast('Genel deneme kaydedildi!');
+        }
+        saveState();
+        genelModal.classList.add('hidden');
+        renderApp();
       });
 
       // Settings View Delegated Actions (Cloud Auth, Account, Theme, Backup, PC File Sync, Reset)
