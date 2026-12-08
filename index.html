@@ -463,6 +463,18 @@
           </div>
         </div>
 
+        <!-- Genel Deneme Topic Mistakes Picker (All Subjects) -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label class="text-xs font-semibold text-slate-700">Yanlış ve Boş Çıkan Konular (Tüm Dersler)</label>
+            <span id="genel-mistakes-summary" class="text-xs font-bold text-purple-700">0 Yanlış • 0 Boş</span>
+          </div>
+          <div id="genel-subject-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2"></div>
+          <input id="genel-topic-search" type="text" placeholder="Konu ara... (Örn: Paragraf, Problemler, Türev, Optik)"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm mb-2 min-h-[40px]" />
+          <div id="genel-topics-list" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white"></div>
+        </div>
+
         <div>
           <label for="genel-note" class="block text-xs font-semibold text-slate-700 mb-1">Sınav Notu</label>
           <textarea id="genel-note" rows="2" placeholder="Örn: Süre yönetimi iyiydi, fende dikkat hatası..."
@@ -1264,6 +1276,9 @@
     let pendingDeleteId = null;
     let formWrongDraft = {};
     let formBlankDraft = {};
+    let formGenelWrongDraft = {};
+    let formGenelBlankDraft = {};
+    let genelTopicSubjectFilter = 'all';
     let activePlannerCell = null;
 
     const MOTIVATION_QUOTES = [
@@ -1464,6 +1479,7 @@
       const wrong = {};
       const blank = {};
       const total = {};
+      // 1. From Branş Denemeleri
       state.entries.filter(e => e.subjectId === subjectId).forEach(e => {
         const wMap = e.wrongTopics || e.mistakes || {};
         const bMap = e.blankTopics || {};
@@ -1479,6 +1495,30 @@
           if (v > 0) {
             blank[topic] = (blank[topic] || 0) + v;
             total[topic] = (total[topic] || 0) + v;
+          }
+        });
+      });
+      // 2. From Genel Denemeler (keyed by subjectId::topicName)
+      (state.genelEntries || []).forEach(g => {
+        const prefix = subjectId + '::';
+        Object.entries(g.wrongTopics || {}).forEach(([k, cnt]) => {
+          if (k.startsWith(prefix)) {
+            const topic = k.slice(prefix.length);
+            const v = Number(cnt || 0);
+            if (v > 0) {
+              wrong[topic] = (wrong[topic] || 0) + v;
+              total[topic] = (total[topic] || 0) + v;
+            }
+          }
+        });
+        Object.entries(g.blankTopics || {}).forEach(([k, cnt]) => {
+          if (k.startsWith(prefix)) {
+            const topic = k.slice(prefix.length);
+            const v = Number(cnt || 0);
+            if (v > 0) {
+              blank[topic] = (blank[topic] || 0) + v;
+              total[topic] = (total[topic] || 0) + v;
+            }
           }
         });
       });
@@ -1772,6 +1812,35 @@
                       </span>
                     `).join('')}
                   </div>
+                  ${(() => {
+                    const wEntries = Object.entries(g.wrongTopics || {}).filter(([, c]) => c > 0);
+                    const bEntries = Object.entries(g.blankTopics || {}).filter(([, c]) => c > 0);
+                    if (wEntries.length === 0 && bEntries.length === 0) return '';
+                    const fmtTag = (k) => {
+                      const idx = k.indexOf('::');
+                      if (idx === -1) return k;
+                      const sId = k.slice(0, idx);
+                      const tName = k.slice(idx + 2);
+                      const sub = getSubject(sId);
+                      return `${sub ? sub.shortName + ': ' : ''}${tName}`;
+                    };
+                    return `
+                      <div class="pt-2 border-t border-slate-200/80 space-y-1">
+                        ${wEntries.length > 0 ? `
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-rose-600">Yanlışlar:</span>
+                            ${wEntries.map(([k, c]) => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-100 font-medium">${escapeHtml(fmtTag(k))} <strong>(${c})</strong></span>`).join('')}
+                          </div>
+                        ` : ''}
+                        ${bEntries.length > 0 ? `
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-amber-700">Boşlar:</span>
+                            ${bEntries.map(([k, c]) => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-medium">${escapeHtml(fmtTag(k))} <strong>(${c})</strong></span>`).join('')}
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  })()}
                   ${g.note ? `<p class="text-xs text-slate-600 italic">"${escapeHtml(g.note)}"</p>` : ''}
                 </div>
               `).join('')}
@@ -3067,6 +3136,15 @@
         { subjectId: 'trial-slot-4', topic: 'AYT Edebiyat-Sosyal-1 Branş Denemesi', minutes: 55 },
         { subjectId: 'trial-slot-4', topic: 'AYT Sosyal-2 Branş Denemesi', minutes: 50 }
       ];
+    }
+
+    function markTopicAsReview(subjectId, topicName) {
+      if (!subjectId || !topicName) return;
+      const key = getTopicKey(subjectId, topicName);
+      const prev = state.topicMeta[key] || { status: 'none', note: '' };
+      if (prev.status !== 'stuck') {
+        state.topicMeta[key] = { ...prev, status: 'review' };
+      }
     }
 
     function markTopicAsStudying(subjectId, topicText) {
@@ -4395,11 +4473,17 @@
 
         const cleanWrong = {};
         Object.entries(formWrongDraft).forEach(([k, v]) => {
-          if (v > 0) cleanWrong[k] = v;
+          if (v > 0) {
+            cleanWrong[k] = v;
+            markTopicAsReview(sub.id, k);
+          }
         });
         const cleanBlank = {};
         Object.entries(formBlankDraft).forEach(([k, v]) => {
-          if (v > 0) cleanBlank[k] = v;
+          if (v > 0) {
+            cleanBlank[k] = v;
+            markTopicAsReview(sub.id, k);
+          }
         });
 
         const payload = {
@@ -4673,6 +4757,68 @@
         document.getElementById('genel-total-net-preview').textContent = sum.toFixed(2);
       }
 
+      function getGenelSubjectsForType(type) {
+        return getSubjectsForLevel(type === 'AYT' ? 'ayt' : 'tyt');
+      }
+
+      function renderGenelTopicPicker() {
+        const type = document.getElementById('genel-type').value;
+        const subjects = getGenelSubjectsForType(type);
+        if (genelTopicSubjectFilter !== 'all' && !subjects.some(sub => sub.id === genelTopicSubjectFilter)) {
+          genelTopicSubjectFilter = 'all';
+        }
+
+        const pillsEl = document.getElementById('genel-subject-pills');
+        pillsEl.innerHTML = [
+          `<button type="button" data-genel-sub-filter="all" class="shrink-0 px-3 py-1 rounded-lg text-xs font-bold border ${genelTopicSubjectFilter === 'all' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-700 border-slate-200'}">Tüm Dersler</button>`,
+          ...subjects.map(sub => `
+            <button type="button" data-genel-sub-filter="${sub.id}" class="shrink-0 px-3 py-1 rounded-lg text-xs font-bold border ${genelTopicSubjectFilter === sub.id ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-700 border-slate-200'}">${escapeHtml(sub.shortName)}</button>
+          `)
+        ].join('');
+
+        const query = (document.getElementById('genel-topic-search').value || '').trim().toLowerCase();
+        const listEl = document.getElementById('genel-topics-list');
+        const targetSubs = genelTopicSubjectFilter === 'all' ? subjects : subjects.filter(sub => sub.id === genelTopicSubjectFilter);
+
+        let html = '';
+        targetSubs.forEach(sub => {
+          sub.groups.forEach(g => {
+            const matched = g.topics.filter(t => t.toLowerCase().includes(query));
+            if (matched.length === 0) return;
+            html += `<div class="px-3 py-1.5 bg-slate-50 text-[11px] font-bold uppercase text-slate-500 tracking-wider">${escapeHtml(sub.shortName)} • ${escapeHtml(g.groupName)}</div>`;
+            matched.forEach(t => {
+              const key = `${sub.id}::${t}`;
+              const wCnt = formGenelWrongDraft[key] || 0;
+              const bCnt = formGenelBlankDraft[key] || 0;
+              html += `
+                <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${(wCnt > 0 || bCnt > 0) ? 'bg-slate-50' : ''}">
+                  <span class="text-xs sm:text-sm text-slate-800 font-medium flex-1 min-w-[150px]">${escapeHtml(t)}</span>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <div class="flex items-center gap-1">
+                      <span class="text-[10px] font-bold text-rose-600">Y</span>
+                      <button type="button" data-genel-w-dec="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center">−</button>
+                      <span class="w-5 text-center text-xs font-bold ${wCnt > 0 ? 'text-rose-600' : 'text-slate-400'}">${wCnt}</span>
+                      <button type="button" data-genel-w-inc="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold flex items-center justify-center">+</button>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <span class="text-[10px] font-bold text-amber-600">B</span>
+                      <button type="button" data-genel-b-dec="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center">−</button>
+                      <span class="w-5 text-center text-xs font-bold ${bCnt > 0 ? 'text-amber-600' : 'text-slate-400'}">${bCnt}</span>
+                      <button type="button" data-genel-b-inc="${escapeHtml(key)}" class="w-7 h-7 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold flex items-center justify-center">+</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            });
+          });
+        });
+
+        listEl.innerHTML = html || `<p class="p-4 text-xs text-slate-500 text-center">Aramanızla eşleşen konu bulunamadı.</p>`;
+        const totalW = Object.values(formGenelWrongDraft).reduce((s, v) => s + (v || 0), 0);
+        const totalB = Object.values(formGenelBlankDraft).reduce((s, v) => s + (v || 0), 0);
+        document.getElementById('genel-mistakes-summary').textContent = `${totalW} Yanlış • ${totalB} Boş`;
+      }
+
       window.openGenelModal = function(entryId = null) {
         if (entryId) {
           const g = (state.genelEntries || []).find(x => x.id === entryId);
@@ -4684,7 +4830,12 @@
           document.getElementById('genel-date').value = g.date;
           document.getElementById('genel-duration').value = g.duration || '';
           document.getElementById('genel-note').value = g.note || '';
+          formGenelWrongDraft = { ...(g.wrongTopics || {}) };
+          formGenelBlankDraft = { ...(g.blankTopics || {}) };
+          genelTopicSubjectFilter = 'all';
+          document.getElementById('genel-topic-search').value = '';
           renderGenelSectionsInputs(g.type, g.sections || []);
+          renderGenelTopicPicker();
         } else {
           document.getElementById('genel-modal-title').textContent = 'Yeni Genel Deneme Ekle';
           document.getElementById('genel-entry-id').value = '';
@@ -4693,7 +4844,12 @@
           document.getElementById('genel-date').value = getLocalTodayIso();
           document.getElementById('genel-duration').value = '';
           document.getElementById('genel-note').value = '';
+          formGenelWrongDraft = {};
+          formGenelBlankDraft = {};
+          genelTopicSubjectFilter = 'all';
+          document.getElementById('genel-topic-search').value = '';
           renderGenelSectionsInputs(document.getElementById('genel-type').value, []);
+          renderGenelTopicPicker();
         }
         genelModal.classList.remove('hidden');
       };
@@ -4701,7 +4857,47 @@
       document.getElementById('btn-close-genel-modal').addEventListener('click', () => genelModal.classList.add('hidden'));
       document.getElementById('btn-cancel-genel-modal').addEventListener('click', () => genelModal.classList.add('hidden'));
       document.getElementById('genel-type').addEventListener('change', (e) => {
+        genelTopicSubjectFilter = 'all';
         renderGenelSectionsInputs(e.target.value, []);
+        renderGenelTopicPicker();
+      });
+      document.getElementById('genel-topic-search').addEventListener('input', renderGenelTopicPicker);
+      document.getElementById('genel-subject-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-genel-sub-filter]');
+        if (!btn) return;
+        genelTopicSubjectFilter = btn.dataset.genelSubFilter;
+        renderGenelTopicPicker();
+      });
+      document.getElementById('genel-topics-list').addEventListener('click', (e) => {
+        const wInc = e.target.closest('[data-genel-w-inc]');
+        if (wInc) {
+          const k = wInc.dataset.genelWInc;
+          formGenelWrongDraft[k] = (formGenelWrongDraft[k] || 0) + 1;
+          renderGenelTopicPicker();
+          return;
+        }
+        const wDec = e.target.closest('[data-genel-w-dec]');
+        if (wDec) {
+          const k = wDec.dataset.genelWDec;
+          if ((formGenelWrongDraft[k] || 0) > 1) formGenelWrongDraft[k] -= 1;
+          else delete formGenelWrongDraft[k];
+          renderGenelTopicPicker();
+          return;
+        }
+        const bInc = e.target.closest('[data-genel-b-inc]');
+        if (bInc) {
+          const k = bInc.dataset.genelBInc;
+          formGenelBlankDraft[k] = (formGenelBlankDraft[k] || 0) + 1;
+          renderGenelTopicPicker();
+          return;
+        }
+        const bDec = e.target.closest('[data-genel-b-dec]');
+        if (bDec) {
+          const k = bDec.dataset.genelBDec;
+          if ((formGenelBlankDraft[k] || 0) > 1) formGenelBlankDraft[k] -= 1;
+          else delete formGenelBlankDraft[k];
+          renderGenelTopicPicker();
+        }
       });
       document.getElementById('genel-sections-container').addEventListener('input', updateGenelTotalPreview);
       document.getElementById('genel-exam-form').addEventListener('submit', (e) => {
@@ -4720,6 +4916,23 @@
           totalNet += net;
           sections.push({ key: k, label, correct: c, wrong: w, net });
         });
+        const cleanGenelW = {};
+        Object.entries(formGenelWrongDraft).forEach(([k, v]) => {
+          if (v > 0) {
+            cleanGenelW[k] = v;
+            const sep = k.indexOf('::');
+            if (sep !== -1) markTopicAsReview(k.slice(0, sep), k.slice(sep + 2));
+          }
+        });
+        const cleanGenelB = {};
+        Object.entries(formGenelBlankDraft).forEach(([k, v]) => {
+          if (v > 0) {
+            cleanGenelB[k] = v;
+            const sep = k.indexOf('::');
+            if (sep !== -1) markTopicAsReview(k.slice(0, sep), k.slice(sep + 2));
+          }
+        });
+
         const payload = {
           id: gId || ('genel-' + Date.now()),
           type,
@@ -4727,6 +4940,8 @@
           date: document.getElementById('genel-date').value,
           duration: document.getElementById('genel-duration').value ? Number(document.getElementById('genel-duration').value) : null,
           sections,
+          wrongTopics: cleanGenelW,
+          blankTopics: cleanGenelB,
           totalNet: Number(totalNet.toFixed(2)),
           note: document.getElementById('genel-note').value.trim()
         };
