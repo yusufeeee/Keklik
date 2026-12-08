@@ -411,6 +411,78 @@
     </div>
   </div>
 
+  <!-- Modal: Add / Edit Genel Deneme (TYT 120 / AYT 80) -->
+  <div id="genel-exam-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 id="genel-modal-title" class="text-lg font-bold text-slate-900">Yeni Genel Deneme Ekle</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Tam TYT (120 Soru) veya AYT (80 Soru) sınav kaydı</p>
+        </div>
+        <button id="btn-close-genel-modal" type="button" class="p-2 rounded-xl hover:bg-slate-200 text-slate-500 min-w-[40px] min-h-[40px] flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="genel-exam-form" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <input type="hidden" id="genel-entry-id" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="genel-type" class="block text-xs font-semibold text-slate-700 mb-1">Sınav Türü *</label>
+            <select id="genel-type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white min-h-[44px]">
+              <option value="TYT">TYT Genel (120 Soru)</option>
+              <option value="AYT">AYT Genel (80 Soru)</option>
+            </select>
+          </div>
+          <div>
+            <label for="genel-publisher" class="block text-xs font-semibold text-slate-700 mb-1">Yayın / Deneme Adı *</label>
+            <input id="genel-publisher" type="text" required placeholder="Örn: Özdebir TYT-2"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm min-h-[44px]" />
+          </div>
+          <div>
+            <label for="genel-date" class="block text-xs font-semibold text-slate-700 mb-1">Tarih *</label>
+            <input id="genel-date" type="date" required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm min-h-[44px]" />
+          </div>
+        </div>
+
+        <div id="genel-sections-container" class="space-y-2.5">
+          <!-- Populated dynamically by JS for TYT or AYT -->
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center bg-indigo-50/70 p-4 rounded-xl border border-indigo-200">
+          <div>
+            <label for="genel-duration" class="block text-xs font-semibold text-slate-700 mb-1">Toplam Süre (dk)</label>
+            <input id="genel-duration" type="number" min="10" max="300" placeholder="Örn: 165"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white min-h-[40px]" />
+          </div>
+          <div class="text-right">
+            <p class="text-xs font-semibold text-slate-600">Toplam Genel Net</p>
+            <p id="genel-total-net-preview" class="text-2xl font-extrabold text-indigo-700">0.00</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="genel-note" class="block text-xs font-semibold text-slate-700 mb-1">Sınav Notu</label>
+          <textarea id="genel-note" rows="2" placeholder="Örn: Süre yönetimi iyiydi, fende dikkat hatası..."
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+      </form>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5">
+        <button id="btn-cancel-genel-modal" type="button"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold min-h-[44px]">
+          İptal
+        </button>
+        <button type="submit" form="genel-exam-form"
+          class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold min-h-[44px] shadow-sm">
+          Genel Denemeyi Kaydet
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg flex items-center gap-2">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -1183,6 +1255,7 @@
       dailyTargetHours: 9,
       plannerQuoteIdx: 0,
       entries: [],
+      genelEntries: [],
       topicMeta: {},
       targets: {}
     };
@@ -1599,6 +1672,115 @@
     // =========================================================================
     // 5. RENDERING OVERVIEW
     // =========================================================================
+    function getGenelSectionsConfig(type) {
+      if (type === 'TYT') {
+        return [
+          { key: 'turkce', label: 'Türkçe', max: 40 },
+          { key: 'sosyal', label: 'Sosyal Bilimler', max: 20 },
+          { key: 'matematik', label: 'Matematik (Geo Dahil)', max: 40 },
+          { key: 'fen', label: 'Fen Bilimleri', max: 20 }
+        ];
+      }
+      const tr = state.track || 'sayisal';
+      if (tr === 'esit_agirlik') {
+        return [
+          { key: 'matematik', label: 'AYT Matematik (Geo Dahil)', max: 40 },
+          { key: 'edebiyat_sos1', label: 'Edebiyat – Sosyal-1', max: 40 }
+        ];
+      }
+      if (tr === 'sozel') {
+        return [
+          { key: 'edebiyat_sos1', label: 'Edebiyat – Sosyal-1', max: 40 },
+          { key: 'sos2', label: 'Sosyal Bilimler-2', max: 40 }
+        ];
+      }
+      return [
+        { key: 'matematik', label: 'AYT Matematik (Geo Dahil)', max: 40 },
+        { key: 'fen', label: 'AYT Fen Bilimleri (Fiz-Kim-Biyo)', max: 40 }
+      ];
+    }
+
+    function renderGenelDenemeSection() {
+      const allGenel = (state.genelEntries || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+      const tytGenel = allGenel.filter(g => g.type === 'TYT');
+      const aytGenel = allGenel.filter(g => g.type === 'AYT');
+      const tytAvg = tytGenel.length ? (tytGenel.reduce((s, g) => s + g.totalNet, 0) / tytGenel.length) : 0;
+      const aytAvg = aytGenel.length ? (aytGenel.reduce((s, g) => s + g.totalNet, 0) / aytGenel.length) : 0;
+      const tytMax = tytGenel.length ? Math.max(...tytGenel.map(g => g.totalNet)) : 0;
+      const aytMax = aytGenel.length ? Math.max(...aytGenel.map(g => g.totalNet)) : 0;
+
+      return `
+        <div class="bg-white p-5 rounded-2xl border border-purple-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">TYT &amp; AYT Genel Deneme Analizi</h3>
+              <p class="text-xs text-slate-500">Tam kapsamlı TYT (120 soru) ve AYT (80 soru) genel deneme netlerin</p>
+            </div>
+            <button type="button" id="btn-open-add-genel"
+              class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold flex items-center gap-1.5 min-h-[42px] shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Genel Deneme Ekle</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+              <p class="text-[11px] font-bold text-indigo-700 uppercase">TYT Genel Ort. (${tytGenel.length})</p>
+              <p class="text-xl font-extrabold text-indigo-900 mt-0.5">${formatNet(tytAvg)}</p>
+              <p class="text-[11px] text-indigo-600">En Yüksek: ${formatNet(tytMax)}</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-violet-50/70 border border-violet-100">
+              <p class="text-[11px] font-bold text-violet-700 uppercase">AYT Genel Ort. (${aytGenel.length})</p>
+              <p class="text-xl font-extrabold text-violet-900 mt-0.5">${formatNet(aytAvg)}</p>
+              <p class="text-[11px] text-violet-600">En Yüksek: ${formatNet(aytMax)}</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-[11px] font-bold text-slate-500 uppercase">Toplam Genel Deneme</p>
+              <p class="text-xl font-extrabold text-slate-900 mt-0.5">${allGenel.length}</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <p class="text-[11px] font-bold text-emerald-700 uppercase">Son Genel Deneme</p>
+              <p class="text-base font-extrabold text-emerald-900 mt-0.5">${allGenel[0] ? `${allGenel[0].type}: ${formatNet(allGenel[0].totalNet)}` : '-'}</p>
+              <p class="text-[11px] text-emerald-700 truncate">${allGenel[0] ? escapeHtml(allGenel[0].publisher) : 'Henüz yok'}</p>
+            </div>
+          </div>
+
+          ${allGenel.length > 0 ? `
+            <div class="relative h-60 bg-slate-50/60 p-3 rounded-xl border border-slate-200">
+              <canvas id="overview-genel-chart"></canvas>
+            </div>
+
+            <div class="space-y-2.5">
+              ${allGenel.map(g => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/40 flex flex-col gap-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-md text-xs font-extrabold ${g.type === 'TYT' ? 'bg-indigo-600 text-white' : 'bg-violet-600 text-white'}">${g.type}</span>
+                      <span class="text-sm font-bold text-slate-900">${escapeHtml(g.publisher)}</span>
+                      <span class="text-xs text-slate-500">${formatDateTR(g.date)}${g.duration ? ` • ${g.duration} dk` : ''}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-3 py-1 rounded-lg bg-purple-100 text-purple-900 text-sm font-extrabold">${formatNet(g.totalNet)} Net</span>
+                      <button type="button" data-edit-genel="${g.id}" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                      <button type="button" data-delete-genel="${g.id}" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    ${(g.sections || []).map(sec => `
+                      <span class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700">
+                        ${escapeHtml(sec.label)}: <strong class="text-slate-900">${formatNet(sec.net)}</strong> (${sec.correct}D/${sec.wrong}Y)
+                      </span>
+                    `).join('')}
+                  </div>
+                  ${g.note ? `<p class="text-xs text-slate-600 italic">"${escapeHtml(g.note)}"</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
     function renderOverview() {
       const subjects = getSubjectsForLevel(state.examLevel);
       const levelEntries = state.entries.filter(e => e.examLevel === state.examLevel);
@@ -1689,8 +1871,11 @@
             }).join('')}
           </div>
 
+          <!-- TYT & AYT GENEL DENEME ANALİZİ -->
+          ${renderGenelDenemeSection()}
+
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 class="text-base font-bold text-slate-900 mb-3">${levelTitle} Genelinde En Çok Hata Yapılan Konular</h3>
+            <h3 class="text-base font-bold text-slate-900 mb-3">${levelTitle} Branş Denemelerinde En Çok Hata Yapılan Konular</h3>
             ${topMistakes.length === 0 ? `
               <p class="text-sm text-slate-500">Henüz denemelerde yanlış/boş konu işaretlemesi yapılmadı. Deneme eklerken hata yaptığınız konuları seçerek burada öncelikli eksikleri görebilirsiniz.</p>
             ` : `
@@ -2113,6 +2298,47 @@
       if (activeChart) {
         activeChart.destroy();
         activeChart = null;
+      }
+      if (state.viewMode === 'overview') {
+        const gCanvas = document.getElementById('overview-genel-chart');
+        if (!gCanvas) return;
+        const gList = (state.genelEntries || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+        if (gList.length === 0) return;
+        const labels = gList.map(g => `${formatDateTR(g.date)} (${g.type})`);
+        activeChart = new Chart(gCanvas, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'TYT Genel Net',
+                data: gList.map(g => g.type === 'TYT' ? g.totalNet : null),
+                borderColor: '#4f46e5',
+                backgroundColor: '#4f46e520',
+                borderWidth: 3,
+                pointRadius: 5,
+                spanGaps: true,
+                tension: 0.25
+              },
+              {
+                label: 'AYT Genel Net',
+                data: gList.map(g => g.type === 'AYT' ? g.totalNet : null),
+                borderColor: '#7c3aed',
+                backgroundColor: '#7c3aed20',
+                borderWidth: 3,
+                pointRadius: 5,
+                spanGaps: true,
+                tension: 0.25
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, suggestedMax: 120 } }
+          }
+        });
+        return;
       }
       if (state.viewMode !== 'subject') return;
 
@@ -3105,7 +3331,7 @@
                       const dayMins = isOff
                         ? 0
                         : (isGenel
-                            ? (gdCell.genelType === 'TYT' ? 165 : 180)
+                            ? (gdCell.genelType === 'TYT' ? 165 : (gdCell.genelType === 'AYT' ? 180 : 345))
                             : subjects.reduce((sum, sub) => {
                                 const c = weekGrid[`${sub.id}__${d.idx}`];
                                 return sum + (c && c.text ? Number(c.minutes || estimateTopicMinutes(sub.id, c.text)) : 0);
@@ -3149,11 +3375,14 @@
                                 ? 'bg-indigo-600 text-white border-indigo-600'
                                 : (curType === 'AYT'
                                     ? 'bg-violet-600 text-white border-violet-600'
-                                    : 'bg-white text-slate-600 border-slate-300 hover:border-purple-400')
+                                    : (curType === 'TYT_AYT'
+                                        ? 'bg-purple-700 text-white border-purple-700'
+                                        : 'bg-white text-slate-600 border-slate-300 hover:border-purple-400'))
                             }">
                             <option value="" ${curType === '' ? 'selected' : ''}>Yok</option>
                             <option value="TYT" ${curType === 'TYT' ? 'selected' : ''}>TYT Genel (165 dk)</option>
                             <option value="AYT" ${curType === 'AYT' ? 'selected' : ''}>AYT Genel (180 dk)</option>
+                            <option value="TYT_AYT" ${curType === 'TYT_AYT' ? 'selected' : ''}>TYT + AYT Aynı Gün</option>
                           </select>
                         </td>
                       `;
@@ -3190,7 +3419,7 @@
                           if (gdCell && gdCell.genelType) {
                             return `
                               <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-middle h-20 bg-purple-50/40 text-center">
-                                <span class="text-[10px] font-bold text-purple-700/75">${gdCell.genelType} Genel Günü</span>
+                                <span class="text-[10px] font-bold text-purple-700/75">${gdCell.genelType === 'TYT_AYT' ? 'TYT + AYT' : gdCell.genelType} Genel Günü</span>
                               </td>
                             `;
                           }
@@ -3630,6 +3859,27 @@
           return;
         }
 
+        if (e.target.closest('#btn-open-add-genel')) {
+          openGenelModal();
+          return;
+        }
+
+        const editGenel = e.target.closest('[data-edit-genel]');
+        if (editGenel) {
+          openGenelModal(editGenel.dataset.editGenel);
+          return;
+        }
+
+        const delGenel = e.target.closest('[data-delete-genel]');
+        if (delGenel) {
+          const gId = delGenel.dataset.deleteGenel;
+          state.genelEntries = (state.genelEntries || []).filter(g => g.id !== gId);
+          saveState();
+          renderApp();
+          showToast('Genel deneme kaydı silindi.');
+          return;
+        }
+
         if (e.target.closest('[data-trigger-sample]')) {
           loadSampleData();
           return;
@@ -3964,7 +4214,7 @@
           const gdKey = `genel-deneme__${dIdx}`;
           if (val) {
             state.plannerData[weekKey][gdKey] = { genelType: val };
-            showToast(`${val} Genel Denemesi eklendi; o gün diğer dersler kapatıldı.`);
+            showToast(`${val === 'TYT_AYT' ? 'TYT + AYT' : val} Genel Denemesi eklendi; o gün diğer dersler kapatıldı.`);
           } else {
             delete state.plannerData[weekKey][gdKey];
           }
@@ -4374,6 +4624,124 @@
             showToast('Ders sırası güncellendi!');
           }
         }
+      });
+
+      // Genel Deneme Modal Logic
+      const genelModal = document.getElementById('genel-exam-modal');
+      function renderGenelSectionsInputs(type, existingSections = []) {
+        const cfg = getGenelSectionsConfig(type);
+        const container = document.getElementById('genel-sections-container');
+        container.innerHTML = cfg.map(sec => {
+          const prev = existingSections.find(x => x.key === sec.key) || { correct: '', wrong: '' };
+          return `
+            <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div class="col-span-12 sm:col-span-5">
+                <p class="text-xs font-bold text-slate-800">${escapeHtml(sec.label)}</p>
+                <p class="text-[10px] text-slate-500">Maks ${sec.max} soru</p>
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <input type="number" min="0" max="${sec.max}" placeholder="D" value="${prev.correct !== '' ? prev.correct : ''}"
+                  data-genel-sec-d="${sec.key}" data-genel-sec-label="${escapeHtml(sec.label)}"
+                  class="w-full px-2 py-1.5 rounded-lg border border-emerald-300 text-xs font-bold text-center bg-white" />
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <input type="number" min="0" max="${sec.max}" placeholder="Y" value="${prev.wrong !== '' ? prev.wrong : ''}"
+                  data-genel-sec-y="${sec.key}"
+                  class="w-full px-2 py-1.5 rounded-lg border border-rose-300 text-xs font-bold text-center bg-white" />
+              </div>
+              <div class="col-span-4 sm:col-span-3 text-right">
+                <span data-genel-sec-net="${sec.key}" class="text-xs font-extrabold text-indigo-700">0.00 Net</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+        updateGenelTotalPreview();
+      }
+
+      function updateGenelTotalPreview() {
+        let sum = 0;
+        document.querySelectorAll('[data-genel-sec-d]').forEach(dInp => {
+          const k = dInp.dataset.genelSecD;
+          const yInp = document.querySelector(`[data-genel-sec-y="${k}"]`);
+          const d = Number(dInp.value || 0);
+          const y = Number(yInp ? yInp.value : 0);
+          const net = d - (y / 4);
+          sum += net;
+          const netEl = document.querySelector(`[data-genel-sec-net="${k}"]`);
+          if (netEl) netEl.textContent = `${net.toFixed(2)} Net`;
+        });
+        document.getElementById('genel-total-net-preview').textContent = sum.toFixed(2);
+      }
+
+      window.openGenelModal = function(entryId = null) {
+        if (entryId) {
+          const g = (state.genelEntries || []).find(x => x.id === entryId);
+          if (!g) return;
+          document.getElementById('genel-modal-title').textContent = 'Genel Denemeyi Düzenle';
+          document.getElementById('genel-entry-id').value = g.id;
+          document.getElementById('genel-type').value = g.type;
+          document.getElementById('genel-publisher').value = g.publisher;
+          document.getElementById('genel-date').value = g.date;
+          document.getElementById('genel-duration').value = g.duration || '';
+          document.getElementById('genel-note').value = g.note || '';
+          renderGenelSectionsInputs(g.type, g.sections || []);
+        } else {
+          document.getElementById('genel-modal-title').textContent = 'Yeni Genel Deneme Ekle';
+          document.getElementById('genel-entry-id').value = '';
+          document.getElementById('genel-type').value = state.examLevel === 'ayt' ? 'AYT' : 'TYT';
+          document.getElementById('genel-publisher').value = '';
+          document.getElementById('genel-date').value = getLocalTodayIso();
+          document.getElementById('genel-duration').value = '';
+          document.getElementById('genel-note').value = '';
+          renderGenelSectionsInputs(document.getElementById('genel-type').value, []);
+        }
+        genelModal.classList.remove('hidden');
+      };
+
+      document.getElementById('btn-close-genel-modal').addEventListener('click', () => genelModal.classList.add('hidden'));
+      document.getElementById('btn-cancel-genel-modal').addEventListener('click', () => genelModal.classList.add('hidden'));
+      document.getElementById('genel-type').addEventListener('change', (e) => {
+        renderGenelSectionsInputs(e.target.value, []);
+      });
+      document.getElementById('genel-sections-container').addEventListener('input', updateGenelTotalPreview);
+      document.getElementById('genel-exam-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const gId = document.getElementById('genel-entry-id').value;
+        const type = document.getElementById('genel-type').value;
+        const sections = [];
+        let totalNet = 0;
+        document.querySelectorAll('[data-genel-sec-d]').forEach(dInp => {
+          const k = dInp.dataset.genelSecD;
+          const label = dInp.dataset.genelSecLabel;
+          const yInp = document.querySelector(`[data-genel-sec-y="${k}"]`);
+          const c = Number(dInp.value || 0);
+          const w = Number(yInp ? yInp.value : 0);
+          const net = Number((c - w / 4).toFixed(2));
+          totalNet += net;
+          sections.push({ key: k, label, correct: c, wrong: w, net });
+        });
+        const payload = {
+          id: gId || ('genel-' + Date.now()),
+          type,
+          publisher: document.getElementById('genel-publisher').value.trim(),
+          date: document.getElementById('genel-date').value,
+          duration: document.getElementById('genel-duration').value ? Number(document.getElementById('genel-duration').value) : null,
+          sections,
+          totalNet: Number(totalNet.toFixed(2)),
+          note: document.getElementById('genel-note').value.trim()
+        };
+        if (!state.genelEntries) state.genelEntries = [];
+        if (gId) {
+          const idx = state.genelEntries.findIndex(x => x.id === gId);
+          if (idx !== -1) state.genelEntries[idx] = payload;
+          showToast('Genel deneme güncellendi!');
+        } else {
+          state.genelEntries.push(payload);
+          showToast('Genel deneme kaydedildi!');
+        }
+        saveState();
+        genelModal.classList.add('hidden');
+        renderApp();
       });
 
       document.getElementById('btn-confirm-reset').addEventListener('click', () => {
