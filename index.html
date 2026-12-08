@@ -15,6 +15,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1329,7 +1330,72 @@
       return res;
     }
 
+    const SUPABASE_URL = 'https://fpbimeqtdqmnxjmcrvdi.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_FxpGrpgj8qB1w5hqZ7OIiA_TYtCD5Hb';
+    let sbClient = null;
+    try {
+      if (window.supabase && window.supabase.createClient) {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {}
+
+    let cloudUser = null;
+    let cloudSyncStatus = '';
+    let cloudPushTimer = null;
     let pcFileHandle = null;
+
+    async function pullFromCloud(showMsg = false) {
+      if (!sbClient || !cloudUser) return;
+      try {
+        cloudSyncStatus = 'Buluttan çekiliyor...';
+        const { data: row, error } = await sbClient
+          .from('keklik_data')
+          .select('data, updated_at')
+          .eq('user_id', cloudUser.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (row && row.data && typeof row.data === 'object' && Object.keys(row.data).length > 0) {
+          state = { ...state, ...row.data, updatedAt: row.updated_at || new Date().toISOString() };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+          idbSet(state);
+          const tm = document.getElementById('track-modal');
+          if (tm && state.track && state.studentName) tm.classList.add('hidden');
+          cloudSyncStatus = 'Bulutla Eşitlendi';
+          renderApp();
+          if (showMsg) showToast('Buluttaki verilerin bu cihaza aktarıldı!');
+        } else {
+          await pushToCloud();
+        }
+      } catch (err) {
+        cloudSyncStatus = 'Bağlantı hatası';
+        if (showMsg) showToast('Bulut verisi alınamadı.');
+      }
+    }
+
+    async function pushToCloud() {
+      if (!sbClient || !cloudUser) return;
+      try {
+        cloudSyncStatus = 'Eşitleniyor...';
+        const payload = {
+          user_id: cloudUser.id,
+          data: state,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await sbClient.from('keklik_data').upsert(payload, { onConflict: 'user_id' });
+        if (error) throw error;
+        cloudSyncStatus = 'Buluta Kaydedildi';
+        const badge = document.getElementById('save-text');
+        if (badge) badge.textContent = 'Buluta Kaydedildi';
+      } catch (err) {
+        cloudSyncStatus = 'Kaydetme hatası';
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!sbClient || !cloudUser) return;
+      if (cloudPushTimer) clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => { pushToCloud(); }, 800);
+    }
     const IDB_NAME = 'keklik_yks_db';
     const IDB_STORE = 'app_state';
 
@@ -1442,6 +1508,7 @@
       }
       idbSet(state);
       writeToPcFile();
+      scheduleCloudPush();
       const badge = document.getElementById('save-text');
       if (badge) {
         badge.textContent = pcFileHandle ? 'Dosyaya Kaydedildi' : 'Kaydedildi';
@@ -3927,6 +3994,50 @@
             </div>
           </div>
 
+          <!-- 0. Bulut Hesabı (Cihazlar Arası Otomatik Eşitleme) -->
+          <div class="bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+                  <i data-lucide="cloud" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Bulut Hesabı (Otomatik Cihaz Eşitleme)</h3>
+                  <p class="text-xs text-slate-500">Giriş yaptığın tablet, telefon ve bilgisayarda verilerin otomatik eşitlenir</p>
+                </div>
+              </div>
+              ${cloudUser ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">${escapeHtml(cloudSyncStatus || 'Bağlı')}</span>` : ''}
+            </div>
+
+            ${cloudUser ? `
+              <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold text-indigo-700">Bağlı Hesap</p>
+                  <p class="text-sm font-extrabold text-slate-900">${escapeHtml(cloudUser.email)}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-cloud-sync-now"
+                    class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold min-h-[38px]">Şimdi Eşitle</button>
+                  <button type="button" id="btn-cloud-logout"
+                    class="px-3.5 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold min-h-[38px]">Çıkış Yap</button>
+                </div>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="cloud-auth-email" type="email" placeholder="E-posta adresin..."
+                  class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm min-h-[44px]" />
+                <input id="cloud-auth-password" type="password" placeholder="Şifren (en az 6 karakter)..."
+                  class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm min-h-[44px]" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-cloud-login"
+                  class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold min-h-[42px]">Giriş Yap</button>
+                <button type="button" id="btn-cloud-signup"
+                  class="px-5 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-sm font-bold min-h-[42px]">Yeni Hesap Oluştur</button>
+              </div>
+            `}
+          </div>
+
           <!-- 1. Hesap / Öğrenci & Alan Değiştir -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500">Hesap ve Alan Bilgileri</h3>
@@ -4321,6 +4432,14 @@
         } catch (err) {}
       }
       renderApp();
+      if (sbClient) {
+        sbClient.auth.getSession().then(({ data }) => {
+          if (data && data.session && data.session.user) {
+            cloudUser = data.session.user;
+            pullFromCloud(false);
+          }
+        }).catch(() => {});
+      }
       if (timerUiInterval) clearInterval(timerUiInterval);
       timerUiInterval = setInterval(tickTimerDisplays, 250);
 
@@ -5287,8 +5406,49 @@
         showToast(`Günü bitirdin! ${formatMinutesToHours(totalMins)} Ders Programı'na kaydedildi.`);
       });
 
-      // Settings View Delegated Actions (Account, Theme, Backup, PC File Sync, Reset)
+      // Settings View Delegated Actions (Cloud Auth, Account, Theme, Backup, PC File Sync, Reset)
       document.getElementById('app-content').addEventListener('click', async (e) => {
+        if (e.target.closest('#btn-cloud-login')) {
+          if (!sbClient) { showToast('İnternet bağlantısı veya bulut servisi hazır değil.'); return; }
+          const email = (document.getElementById('cloud-auth-email')?.value || '').trim();
+          const password = document.getElementById('cloud-auth-password')?.value || '';
+          if (!email || password.length < 6) { showToast('Geçerli bir e-posta ve en az 6 karakterli şifre gir.'); return; }
+          const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+          if (error) { showToast('Giriş başarısız: ' + error.message); return; }
+          cloudUser = data.user;
+          await pullFromCloud(true);
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-cloud-signup')) {
+          if (!sbClient) { showToast('İnternet bağlantısı veya bulut servisi hazır değil.'); return; }
+          const email = (document.getElementById('cloud-auth-email')?.value || '').trim();
+          const password = document.getElementById('cloud-auth-password')?.value || '';
+          if (!email || password.length < 6) { showToast('Geçerli bir e-posta ve en az 6 karakterli şifre gir.'); return; }
+          const { data, error } = await sbClient.auth.signUp({ email, password });
+          if (error) { showToast('Kayıt hatası: ' + error.message); return; }
+          if (data.session && data.user) {
+            cloudUser = data.user;
+            await pushToCloud();
+            renderApp();
+            showToast('Hesabın oluşturuldu ve verilerin buluta kaydedildi!');
+          } else {
+            showToast('Kayıt alındı! E-posta onayı açıksa mailini onayla veya Supabase ayarından Confirm email seçeneğini kapat.');
+          }
+          return;
+        }
+        if (e.target.closest('#btn-cloud-sync-now')) {
+          await pullFromCloud(true);
+          return;
+        }
+        if (e.target.closest('#btn-cloud-logout')) {
+          if (sbClient) await sbClient.auth.signOut();
+          cloudUser = null;
+          cloudSyncStatus = '';
+          renderApp();
+          showToast('Bulut hesabından çıkış yapıldı.');
+          return;
+        }
         if (e.target.closest('#btn-save-student-name')) {
           const inp = document.getElementById('settings-student-name');
           state.studentName = inp ? inp.value.trim() : '';
