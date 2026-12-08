@@ -1348,12 +1348,13 @@
       if (!sbClient || !cloudUser) return;
       try {
         cloudSyncStatus = 'Buluttan çekiliyor...';
-        const { data: row, error } = await sbClient
+        const { data: rows, error } = await sbClient
           .from('keklik_data')
           .select('data, updated_at')
           .eq('user_id', cloudUser.id)
-          .maybeSingle();
+          .limit(1);
         if (error) throw error;
+        const row = Array.isArray(rows) ? rows[0] : rows;
         if (row && row.data && typeof row.data === 'object' && Object.keys(row.data).length > 0) {
           state = { ...state, ...row.data, updatedAt: row.updated_at || new Date().toISOString() };
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
@@ -1364,15 +1365,17 @@
           renderApp();
           if (showMsg) showToast('Buluttaki verilerin bu cihaza aktarıldı!');
         } else {
-          await pushToCloud();
+          await pushToCloud(showMsg);
         }
       } catch (err) {
-        cloudSyncStatus = 'Bağlantı hatası';
-        if (showMsg) showToast('Bulut verisi alınamadı.');
+        const msg = (err && (err.message || err.error_description)) ? (err.message || err.error_description) : 'Bilinmeyen hata';
+        cloudSyncStatus = 'Hata: ' + msg;
+        renderApp();
+        if (showMsg) showToast('Bulut hatası: ' + msg);
       }
     }
 
-    async function pushToCloud() {
+    async function pushToCloud(showMsg = false) {
       if (!sbClient || !cloudUser) return;
       try {
         cloudSyncStatus = 'Eşitleniyor...';
@@ -1386,8 +1389,11 @@
         cloudSyncStatus = 'Buluta Kaydedildi';
         const badge = document.getElementById('save-text');
         if (badge) badge.textContent = 'Buluta Kaydedildi';
+        if (showMsg) showToast('Mevcut verilerin buluta kaydedildi!');
       } catch (err) {
-        cloudSyncStatus = 'Kaydetme hatası';
+        const msg = (err && (err.message || err.error_description)) ? (err.message || err.error_description) : 'Kayıt hatası';
+        cloudSyncStatus = 'Hata: ' + msg;
+        if (showMsg) showToast('Bulut kayıt hatası: ' + msg);
       }
     }
 
