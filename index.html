@@ -93,6 +93,21 @@
     body.dark-theme .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
       border-color: #1e293b !important;
     }
+    @keyframes keklikFlame {
+      0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 4px rgba(251,146,60,0.85)); }
+      50% { transform: scale(1.16) rotate(4deg); filter: drop-shadow(0 0 8px rgba(249,115,22,1)); }
+    }
+    .keklik-flame {
+      display: inline-block;
+      animation: keklikFlame 1.3s ease-in-out infinite;
+    }
+    @keyframes keklikWarnFlash {
+      0%, 100% { background-color: #facc15; color: #7f1d1d; border-color: #dc2626; box-shadow: 0 10px 25px rgba(250, 204, 21, 0.45); }
+      50% { background-color: #dc2626; color: #fef08a; border-color: #facc15; box-shadow: 0 10px 25px rgba(220, 38, 38, 0.55); }
+    }
+    .keklik-warn-flash {
+      animation: keklikWarnFlash 0.85s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
@@ -164,6 +179,11 @@
           class="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
           <i data-lucide="timer" class="w-4 h-4"></i>
           <span>Kronometre</span>
+        </button>
+        <button id="btn-tests" type="button"
+          class="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>Testler</span>
         </button>
         <button id="btn-settings" type="button"
           class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
@@ -372,10 +392,21 @@
           <textarea id="planner-cell-text" rows="2" placeholder="Örn: Sayı ve Kesir Problemleri (25 soru)"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
         </div>
-        <div>
-          <label for="planner-cell-minutes" class="block text-xs font-semibold text-slate-700 mb-1">Planlanan Süre (Dakika)</label>
-          <input id="planner-cell-minutes" type="number" min="15" max="300" step="5" placeholder="Örn: 60"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm min-h-[42px]" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="planner-cell-kind" class="block text-xs font-semibold text-slate-700 mb-1">Çalışma Türü</label>
+            <select id="planner-cell-kind" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white min-h-[42px]">
+              <option value="konu">Konu Çalışma</option>
+              <option value="tekrar">Tekrar</option>
+              <option value="soru">Soru Çözme</option>
+              <option value="deneme">Deneme</option>
+            </select>
+          </div>
+          <div>
+            <label for="planner-cell-minutes" class="block text-xs font-semibold text-slate-700 mb-1">Planlanan Süre (Dakika)</label>
+            <input id="planner-cell-minutes" type="number" min="15" max="300" step="5" placeholder="Örn: 60"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm min-h-[42px]" />
+          </div>
         </div>
         <label class="flex items-center gap-2.5 cursor-pointer select-none">
           <input id="planner-cell-done" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
@@ -498,6 +529,13 @@
         <button id="btn-end-day-next" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold min-h-[44px]">Evet, Eminim (1/3)</button>
       </div>
     </div>
+  </div>
+
+  <!-- 2+ Dk Soruya Takılma Uyarısı -->
+  <div id="stuck-question-alert" class="fixed top-4 right-4 z-50 hidden w-[calc(100vw-2rem)] sm:w-[440px] md:w-[500px] min-h-[170px] sm:min-h-[210px] px-6 py-6 rounded-3xl border-4 font-extrabold flex flex-col items-center justify-center text-center gap-2.5 keklik-warn-flash select-none">
+    <span class="text-4xl sm:text-5xl leading-none">🚨</span>
+    <span class="block text-2xl sm:text-3xl tracking-tight leading-tight">SORUYA TAKILMA!</span>
+    <span class="block text-sm sm:text-base font-bold opacity-90">Bu soruda 2 dakikayı geçtin, diğer soruya geç!</span>
   </div>
 
   <!-- Toast Notification -->
@@ -1290,6 +1328,7 @@
       plannerQuoteIdx: 0,
       entries: [],
       genelEntries: [],
+      testLogs: [],
       topicMeta: {},
       targets: {}
     };
@@ -1302,6 +1341,8 @@
     let formGenelBlankDraft = {};
     let genelTopicSubjectFilter = 'all';
     let activePlannerCell = null;
+    let testFinishPanelOpen = false;
+    let testLogSubjectFilter = 'all';
 
     const MOTIVATION_QUOTES = [
       'Başarı, her gün tekrarlanan küçük çabaların toplamıdır. Bugün kapattığın bir konu, sınav günü sana net olarak döner.',
@@ -1759,6 +1800,15 @@
         }
       }
 
+      const btnTests = document.getElementById('btn-tests');
+      if (btnTests) {
+        if (state.viewMode === 'tests') {
+          btnTests.className = 'px-3 py-2 rounded-xl border border-teal-600 bg-teal-600 text-white text-sm font-bold flex items-center gap-1.5 min-h-[40px] shadow-sm';
+        } else {
+          btnTests.className = 'px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]';
+        }
+      }
+
       const btnPlanner = document.getElementById('btn-planner');
       if (btnPlanner) {
         if (state.viewMode === 'planner') {
@@ -2034,6 +2084,29 @@
 
           <!-- TYT & AYT GENEL DENEME ANALİZİ -->
           ${renderGenelDenemeSection()}
+
+          ${(() => {
+            const logs = state.testLogs || [];
+            if (logs.length === 0) return '';
+            const totalQs = logs.reduce((s, l) => s + Number(l.questionCount || 0), 0);
+            const totalSlow = logs.reduce((s, l) => s + Number(l.slowCount || 0), 0);
+            const totalDur = logs.reduce((s, l) => s + Number(l.totalMs || 0), 0);
+            const overallAvgQ = totalQs > 0 ? (totalDur / totalQs) : 0;
+            return `
+              <div class="bg-white p-5 rounded-2xl border border-teal-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <h3 class="text-base font-bold text-slate-900">Testlerim &amp; Süre Analizi Özeti</h3>
+                  <p class="text-xs text-slate-500">
+                    <strong>${logs.length}</strong> kayıtlı test • <strong>${totalQs}</strong> soru • Ort. Soru Süresi: <strong class="text-teal-700">${overallAvgQ > 0 ? formatMsToMS(overallAvgQ) : '-'}</strong> • 2+ dk Uzun Soru: <strong class="text-rose-600">${totalSlow}</strong>
+                  </p>
+                </div>
+                <button type="button" id="btn-overview-go-tests"
+                  class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold min-h-[38px]">
+                  Test Analizlerini Gör →
+                </button>
+              </div>
+            `;
+          })()}
 
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <h3 class="text-base font-bold text-slate-900 mb-3">${levelTitle} Branş Denemelerinde En Çok Hata Yapılan Konular</h3>
@@ -3008,35 +3081,130 @@
       return rem > 0 ? `${h}s ${rem}dk` : `${h} saat`;
     }
 
+    const PLANNER_STUDY_KINDS = {
+      konu:   { label: 'Konu Çalışma', short: 'Konu', badge: 'bg-sky-100 text-sky-800 border-sky-200' },
+      tekrar: { label: 'Tekrar', short: 'Tekrar', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+      soru:   { label: 'Soru Çözme', short: 'Soru', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      deneme: { label: 'Deneme', short: 'Deneme', badge: 'bg-purple-100 text-purple-800 border-purple-200' }
+    };
+
+    function inferPlannerCellKind(subjectId, text, explicitKind) {
+      if (explicitKind && PLANNER_STUDY_KINDS[explicitKind]) return explicitKind;
+      const t = (text || '').toLowerCase();
+      if ((subjectId && subjectId.startsWith('trial-slot-')) || t.includes('deneme')) return 'deneme';
+      if (t.includes('tekrar')) return 'tekrar';
+      if (t.includes('soru') || t.includes('test')) return 'soru';
+      return 'konu';
+    }
+
+    function formatCleanSubjectLabel(sub) {
+      if (!sub) return '';
+      if (sub.id === 'geometri') return 'Geometri (TYT/AYT)';
+      if (sub.id === 'tyt-problemler') return 'TYT Problemler';
+      if (sub.name.startsWith('TYT ') || sub.name.startsWith('AYT ')) return sub.name;
+      return `${sub.lvl} ${sub.name}`;
+    }
+
+    function getSubjectCompletionPct(subjectId) {
+      const sub = CURRICULUM.tyt.concat(CURRICULUM.ayt).find(s => s.id === subjectId);
+      if (!sub) return 0;
+      const topics = getAllTopics(sub);
+      if (topics.length === 0) return 0;
+      const doneCount = topics.filter(t => getTopicMeta(subjectId, t.name).status === 'done').length;
+      return Math.round((doneCount / topics.length) * 100);
+    }
+
+    function getOverallTrackCompletionPct() {
+      const subs = getUniqueSubjects();
+      let total = 0;
+      let done = 0;
+      subs.forEach(sub => {
+        const topics = getAllTopics(sub);
+        total += topics.length;
+        done += topics.filter(t => getTopicMeta(sub.id, t.name).status === 'done').length;
+      });
+      return total > 0 ? Math.round((done / total) * 100) : 0;
+    }
+
+    function getStudyStreak() {
+      const activeDates = new Set();
+      Object.entries(state.plannerActualMinutes || {}).forEach(([iso, mins]) => {
+        if (Number(mins || 0) > 0) activeDates.add(iso);
+      });
+      Object.entries(state.plannerData || {}).forEach(([weekStart, grid]) => {
+        if (!grid) return;
+        const days = getWeekDayDates(weekStart);
+        Object.entries(grid).forEach(([cellKey, cell]) => {
+          if (cell && cell.text && cell.done) {
+            const dIdx = Number(cellKey.split('__')[1]);
+            if (days[dIdx]) activeDates.add(days[dIdx].isoDate);
+          }
+        });
+      });
+      if (activeDates.size === 0) return 0;
+      const shiftIso = (isoStr, delta) => {
+        const [y, m, d] = isoStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + delta);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      };
+      const todayIso = getLocalTodayIso();
+      let cursor = activeDates.has(todayIso) ? todayIso : shiftIso(todayIso, -1);
+      if (!activeDates.has(cursor)) return 0;
+      let streak = 0;
+      while (activeDates.has(cursor)) {
+        streak += 1;
+        cursor = shiftIso(cursor, -1);
+      }
+      return streak;
+    }
+
     function getTrackBransTrials() {
       const tr = state.track || 'sayisal';
       const common = [
-        { subjectId: 'trial-slot-1', topic: 'TYT Türkçe Branş Denemesi (40 Soru)', minutes: 60 },
-        { subjectId: 'trial-slot-1', topic: 'TYT Matematik Branş Denemesi (40 Soru)', minutes: 75 },
-        { subjectId: 'tyt-fen',      topic: 'TYT Fen Branş Denemesi (20 Soru)', minutes: 35 },
-        { subjectId: 'tyt-sosyal',   topic: 'TYT Sosyal Branş Denemesi (20 Soru)', minutes: 30 }
+        { subjectId: 'trial-slot-1', sourceSubjectId: 'tyt-turkce',    topic: 'TYT Türkçe Branş Denemesi (40 Soru)', minutes: 60 },
+        { subjectId: 'trial-slot-1', sourceSubjectId: 'tyt-matematik', topic: 'TYT Matematik Branş Denemesi (40 Soru)', minutes: 75 },
+        { subjectId: 'tyt-fen',      sourceSubjectId: 'tyt-fen',       topic: 'TYT Fen Branş Denemesi (20 Soru)', minutes: 35 },
+        { subjectId: 'tyt-sosyal',   sourceSubjectId: 'tyt-sosyal',    topic: 'TYT Sosyal Branş Denemesi (20 Soru)', minutes: 30 }
       ];
+      let base = common;
       if (tr === 'sayisal') {
-        return [
+        base = [
           ...common,
-          { subjectId: 'trial-slot-2', topic: 'AYT Matematik Branş Denemesi (40 Soru)', minutes: 85 },
-          { subjectId: 'trial-slot-3', topic: 'AYT Fizik Branş Denemesi (14 Soru)', minutes: 35 },
-          { subjectId: 'trial-slot-3', topic: 'AYT Kimya Branş Denemesi (13 Soru)', minutes: 30 },
-          { subjectId: 'trial-slot-3', topic: 'AYT Biyoloji Branş Denemesi (13 Soru)', minutes: 30 }
+          { subjectId: 'trial-slot-2', sourceSubjectId: 'ayt-matematik', topic: 'AYT Matematik Branş Denemesi (40 Soru)', minutes: 85 },
+          { subjectId: 'trial-slot-3', sourceSubjectId: 'ayt-fizik',     topic: 'AYT Fizik Branş Denemesi (14 Soru)', minutes: 35 },
+          { subjectId: 'trial-slot-3', sourceSubjectId: 'ayt-kimya',     topic: 'AYT Kimya Branş Denemesi (13 Soru)', minutes: 30 },
+          { subjectId: 'trial-slot-3', sourceSubjectId: 'ayt-biyoloji',  topic: 'AYT Biyoloji Branş Denemesi (13 Soru)', minutes: 30 }
+        ];
+      } else if (tr === 'esit_agirlik') {
+        base = [
+          ...common,
+          { subjectId: 'trial-slot-2', sourceSubjectId: 'ayt-matematik', topic: 'AYT Matematik Branş Denemesi (40 Soru)', minutes: 85 },
+          { subjectId: 'trial-slot-4', sourceSubjectId: 'ayt-edebiyat',  topic: 'AYT Edebiyat-Sosyal-1 Branş Denemesi', minutes: 55 }
+        ];
+      } else {
+        base = [
+          ...common,
+          { subjectId: 'trial-slot-4', sourceSubjectId: 'ayt-edebiyat',  topic: 'AYT Edebiyat-Sosyal-1 Branş Denemesi', minutes: 55 },
+          { subjectId: 'trial-slot-4', sourceSubjectId: 'ayt-tarih2',    topic: 'AYT Sosyal-2 Branş Denemesi', minutes: 50 }
         ];
       }
-      if (tr === 'esit_agirlik') {
-        return [
-          ...common,
-          { subjectId: 'trial-slot-2', topic: 'AYT Matematik Branş Denemesi (40 Soru)', minutes: 85 },
-          { subjectId: 'trial-slot-4', topic: 'AYT Edebiyat-Sosyal-1 Branş Denemesi', minutes: 55 }
-        ];
-      }
-      return [
-        ...common,
-        { subjectId: 'trial-slot-4', topic: 'AYT Edebiyat-Sosyal-1 Branş Denemesi', minutes: 55 },
-        { subjectId: 'trial-slot-4', topic: 'AYT Sosyal-2 Branş Denemesi', minutes: 50 }
-      ];
+      // Konu tamamlanma %'sine göre branş denemesi sayısını otomatik ölçekle (~%50: 2 adet, ~%80: 4 adet = 2 kat)
+      const overallPct = getOverallTrackCompletionPct();
+      const expanded = [];
+      base.forEach(item => {
+        const subPct = getSubjectCompletionPct(item.sourceSubjectId);
+        const effectivePct = Math.round(subPct * 0.7 + overallPct * 0.3);
+        let count = 1;
+        if (effectivePct >= 70) count = 4;
+        else if (effectivePct >= 40) count = 2;
+        else if (effectivePct >= 15) count = 1;
+        else count = (item.sourceSubjectId === 'tyt-turkce' || item.sourceSubjectId === 'tyt-matematik') ? 1 : 0;
+        for (let k = 1; k <= count; k++) {
+          const label = count > 1 ? `${item.topic} #${k}` : item.topic;
+          expanded.push({ ...item, topic: label });
+        }
+      });
+      return expanded;
     }
 
     function markTopicAsReview(subjectId, topicName) {
@@ -3336,9 +3504,11 @@
               ctx.fillText(ln, cx + 11, ry + 22 + li * 14);
             });
             const mins = Number(cell.minutes || estimateTopicMinutes(sub.id, cell.text));
+            const kindKey = inferPlannerCellKind(sub.id, cell.text, cell.kind);
+            const kindShort = (PLANNER_STUDY_KINDS[kindKey] || PLANNER_STUDY_KINDS.konu).short;
             ctx.fillStyle = '#475569';
             ctx.font = 'bold 10px Inter, Arial, sans-serif';
-            ctx.fillText(`${mins} dk`, cx + 11, ry + rowH - 12);
+            ctx.fillText(`${mins} dk • ${kindShort}`, cx + 11, ry + rowH - 12);
           }
         });
       });
@@ -3390,6 +3560,7 @@
       const offDayVal = (state.plannerOffDays || {})[weekKey];
       const offDayStr = (offDayVal !== undefined && offDayVal !== null) ? String(offDayVal) : '';
       const quote = MOTIVATION_QUOTES[(state.plannerQuoteIdx || 0) % MOTIVATION_QUOTES.length];
+      const streak = getStudyStreak();
 
       return `
         <div class="space-y-5">
@@ -3405,7 +3576,7 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 ml-auto">
               <button type="button" id="btn-planner-prev-week"
                 class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold min-h-[40px]">← Önceki</button>
               <input id="planner-start-date" type="date" value="${startIso}"
@@ -3439,6 +3610,15 @@
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                 <span>Programı Sıfırla</span>
               </button>
+              ${streak >= 3 ? `
+                <div title="3+ gün kesintisiz ders çalışma serisi!" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-md shadow-orange-500/25 border border-amber-300/60">
+                  <span class="text-lg leading-none keklik-flame">🔥</span>
+                  <div class="text-left leading-tight">
+                    <span class="text-xs font-extrabold block">${streak} Günlük Seri</span>
+                    <span class="text-[9px] font-semibold text-amber-100 block">Meşale Yanıyor</span>
+                  </div>
+                </div>
+              ` : ''}
             </div>
           </div>
           <div id="planner-reset-confirm" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -3637,8 +3817,14 @@
                                             : 'bg-sky-500/20 border-sky-400/60 text-sky-950'))
                                     : 'bg-slate-50/40 border-transparent hover:border-slate-300 hover:bg-slate-50 text-slate-400'
                                 }">
-                                ${cell && cell.text ? `
-                                  <span class="text-[11px] font-semibold leading-snug line-clamp-3 ${cell.done ? 'line-through opacity-80' : ''}">${escapeHtml(cell.text)}</span>
+                                ${cell && cell.text ? (() => {
+                                  const kindKey = inferPlannerCellKind(sub.id, cell.text, cell.kind);
+                                  const kindObj = PLANNER_STUDY_KINDS[kindKey] || PLANNER_STUDY_KINDS.konu;
+                                  return `
+                                  <div class="space-y-1">
+                                    <span class="inline-block text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${kindObj.badge}">${kindObj.short}</span>
+                                    <span class="block text-[11px] font-semibold leading-snug line-clamp-3 ${cell.done ? 'line-through opacity-80' : ''}">${escapeHtml(cell.text)}</span>
+                                  </div>
                                   <div class="flex items-center justify-between gap-1 mt-1.5">
                                     <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-white/75 text-slate-700">${Number(cell.minutes || estimateTopicMinutes(sub.id, cell.text))} dk</span>
                                     ${cell.done
@@ -3647,7 +3833,7 @@
                                           ? `<span class="text-[9px] font-bold text-neutral-600">Bekleniyor</span>`
                                           : `<span class="text-[9px] font-bold text-sky-800">${cell.carriedOver ? 'Devreden' : 'Çalışılıyor'}</span>`)}
                                   </div>
-                                ` : `
+                                `; })() : `
                                   <span class="text-[11px] font-medium opacity-0 hover:opacity-100 transition">+ Konu Ekle</span>
                                 `}
                               </button>
@@ -3756,6 +3942,60 @@
       return Date.now() - tObj.pausedAt;
     }
 
+    let keklikAudioCtx = null;
+    let lastAlertedExamLapIdx = -1;
+    let lastAlertedTestLapIdx = -1;
+    let sirenCooldownUntil = 0;
+
+    function unlockKeklikAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!keklikAudioCtx) keklikAudioCtx = new AudioCtx();
+        if (keklikAudioCtx.state === 'suspended') keklikAudioCtx.resume().catch(() => {});
+      } catch (err) {}
+    }
+
+    function playStuckQuestionBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!keklikAudioCtx) keklikAudioCtx = new AudioCtx();
+        if (keklikAudioCtx.state === 'suspended') keklikAudioCtx.resume().catch(() => {});
+        const ctx = keklikAudioCtx;
+        const now = ctx.currentTime;
+        if (Date.now() < sirenCooldownUntil) return;
+        sirenCooldownUntil = Date.now() + 3500;
+        const duration = 3.0;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        // Kalın, yumuşak ve dikkat dağıtmayan 3 saniyelik siren
+        for (let i = 0; i < 3; i++) {
+          const tUp = now + i * 1.0 + 0.5;
+          const tDown = now + (i + 1) * 1.0;
+          osc.frequency.linearRampToValueAtTime(340, tUp);
+          osc.frequency.linearRampToValueAtTime(220, tDown);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now + duration - 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (err) {}
+    }
+
+    function getLiveQColorClass(ms, defaultCls) {
+      if (ms >= 120000) return 'text-rose-600';
+      if (ms >= 75000) return 'text-amber-500';
+      if (ms > 0) return 'text-emerald-600';
+      return defaultCls;
+    }
+
     function tickTimerDisplays() {
       const dailyDisp = document.getElementById('daily-timer-display');
       if (dailyDisp) dailyDisp.textContent = formatMsToHMS(getDailyElapsedMs());
@@ -3768,15 +4008,51 @@
       const testBreakDisp = document.getElementById('test-break-display');
       if (testBreakDisp) testBreakDisp.textContent = formatMsToHMS(getBreakElapsedMs(state.testTimer));
 
+      const examQMs = getExamQElapsedMs();
+      const testQMs = getTestQElapsedMs();
+
       const examMainDisp = document.getElementById('exam-main-timer-display');
       const examQDisp = document.getElementById('exam-q-timer-display');
       if (examMainDisp) examMainDisp.textContent = formatMsToHMS(getExamMainElapsedMs());
-      if (examQDisp) examQDisp.textContent = formatMsToMS(getExamQElapsedMs());
+      if (examQDisp) {
+        examQDisp.textContent = formatMsToMS(examQMs);
+        examQDisp.className = `text-4xl sm:text-5xl font-extrabold font-mono ${getLiveQColorClass(examQMs, 'text-violet-700')}`;
+      }
 
       const testMainDisp = document.getElementById('test-main-timer-display');
       const testQDisp = document.getElementById('test-q-timer-display');
       if (testMainDisp) testMainDisp.textContent = formatMsToHMS(getTestMainElapsedMs());
-      if (testQDisp) testQDisp.textContent = formatMsToMS(getTestQElapsedMs());
+      if (testQDisp) {
+        testQDisp.textContent = formatMsToMS(testQMs);
+        testQDisp.className = `text-4xl sm:text-5xl font-extrabold font-mono ${getLiveQColorClass(testQMs, 'text-teal-700')}`;
+      }
+
+      const et = state.examTimer || {};
+      const tt = state.testTimer || {};
+      const examStuck = state.viewMode === 'timer' && timerSubMode === 'exam' && et.running && examQMs >= 120000;
+      const testStuck = state.viewMode === 'timer' && timerSubMode === 'test' && tt.running && testQMs >= 120000;
+      if (examStuck && examQMs < 123000) {
+        const lapIdx = (et.laps || []).length;
+        if (lastAlertedExamLapIdx !== lapIdx) {
+          lastAlertedExamLapIdx = lapIdx;
+          playStuckQuestionBeep();
+        }
+      }
+      if (testStuck && testQMs < 123000) {
+        const lapIdx = (tt.laps || []).length;
+        if (lastAlertedTestLapIdx !== lapIdx) {
+          lastAlertedTestLapIdx = lapIdx;
+          playStuckQuestionBeep();
+        }
+      }
+      const alertEl = document.getElementById('stuck-question-alert');
+      if (alertEl) {
+        if (examStuck || testStuck) {
+          alertEl.classList.remove('hidden');
+        } else {
+          alertEl.classList.add('hidden');
+        }
+      }
     }
 
     function renderTimerView() {
@@ -3871,7 +4147,7 @@
                     <span class="text-xs font-extrabold uppercase tracking-wider text-violet-700">Mevcut Soru (${et.laps.length + 1}. Soru)</span>
                     <span class="text-xs font-bold text-slate-500">Ort: ${avgLapMs > 0 ? formatMsToMS(avgLapMs) : '-'}</span>
                   </div>
-                  <p id="exam-q-timer-display" class="text-4xl sm:text-5xl font-extrabold text-violet-700 font-mono">${formatMsToMS(getExamQElapsedMs())}</p>
+                  <p id="exam-q-timer-display" class="text-4xl sm:text-5xl font-extrabold font-mono ${getLiveQColorClass(getExamQElapsedMs(), 'text-violet-700')}">${formatMsToMS(getExamQElapsedMs())}</p>
                   <p class="text-xs text-slate-500">Her soruda sıfırlanır ve tur kaydeder</p>
                 </div>
               </div>
@@ -3892,6 +4168,7 @@
                   Sıfırla
                 </button>
               </div>
+              <p class="text-center text-[11px] text-slate-500">İpucu: Klavyeden <strong>Space (Boşluk)</strong> tuşuna basarak da hızlıca sonraki soruya geçebilirsin.</p>
 
               ${et.laps.length > 0 ? `
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -3915,6 +4192,7 @@
             const allSubs = getUniqueSubjects();
             const avgTestLap = tt.laps.length > 0 ? (tt.laps.reduce((sum, l) => sum + l.ms, 0) / tt.laps.length) : 0;
             const slowTestLaps = tt.laps.filter(l => l.ms >= 120000);
+            const totalTestMs = getTestMainElapsedMs();
             return `
               <div class="space-y-4">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3922,7 +4200,7 @@
                     <label for="test-timer-subject" class="block text-xs font-bold text-slate-700 mb-1">Çözülen Ders</label>
                     <select id="test-timer-subject" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white min-h-[44px]">
                       ${allSubs.map(sub => `
-                        <option value="${sub.id}" ${tt.subjectId === sub.id ? 'selected' : ''}>${sub.lvl} ${sub.name}</option>
+                        <option value="${sub.id}" ${tt.subjectId === sub.id ? 'selected' : ''}>${escapeHtml(formatCleanSubjectLabel(sub))}</option>
                       `).join('')}
                     </select>
                   </div>
@@ -3944,7 +4222,7 @@
                       <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">Mevcut Soru (${tt.laps.length + 1}. Soru)</span>
                       <span class="text-xs font-bold text-slate-500">Ort: ${avgTestLap > 0 ? formatMsToMS(avgTestLap) : '-'}</span>
                     </div>
-                    <p id="test-q-timer-display" class="text-4xl sm:text-5xl font-extrabold text-teal-700 font-mono">${formatMsToMS(getTestQElapsedMs())}</p>
+                    <p id="test-q-timer-display" class="text-4xl sm:text-5xl font-extrabold font-mono ${getLiveQColorClass(getTestQElapsedMs(), 'text-teal-700')}">${formatMsToMS(getTestQElapsedMs())}</p>
                     <p class="text-xs text-slate-500">Her soruda tur kaydedip sıfırlanır</p>
                   </div>
                 </div>
@@ -3960,11 +4238,53 @@
                     <i data-lucide="skip-forward" class="w-5 h-5"></i>
                     <span>Sonraki Soru (Tur Kaydet)</span>
                   </button>
+                  <button type="button" id="btn-test-finish-open"
+                    class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold min-h-[48px] flex items-center gap-2 shadow-sm">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Testi Bitir ve Kaydet</span>
+                  </button>
                   <button type="button" id="btn-test-reset"
                     class="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold min-h-[48px]">
                     Sıfırla
                   </button>
                 </div>
+                <p class="text-center text-[11px] text-slate-500">İpucu: Klavyeden <strong>Space (Boşluk)</strong> tuşuna basarak da hızlıca sonraki soruya geçebilirsin.</p>
+                ${testFinishPanelOpen ? `
+                  <div class="bg-white p-5 rounded-2xl border-2 border-indigo-200 shadow-md space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Test Sonu Kaydı &amp; Uzun Soru Notu</h3>
+                        <p class="text-xs text-slate-500">Toplam Süre: <strong>${formatMsToHMS(totalTestMs)}</strong> • Kaydedilen Tur: <strong>${tt.laps.length}</strong> • 2+ dk Uzun Soru: <strong class="text-rose-600">${slowTestLaps.length}</strong></p>
+                      </div>
+                      <button type="button" id="btn-test-finish-cancel" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Kapat</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Soru Sayısı</label>
+                        <input id="test-finish-qcount" type="number" min="1" max="200" value="${tt.laps.length > 0 ? tt.laps.length : 20}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-emerald-700 mb-1">Doğru (İsteğe Bağlı)</label>
+                        <input id="test-finish-correct" type="number" min="0" max="200" placeholder="D" class="w-full px-3 py-2 rounded-xl border border-emerald-300 text-sm font-bold" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-rose-700 mb-1">Yanlış</label>
+                        <input id="test-finish-wrong" type="number" min="0" max="200" placeholder="Y" class="w-full px-3 py-2 rounded-xl border border-rose-300 text-sm font-bold" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-amber-700 mb-1">Boş</label>
+                        <input id="test-finish-blank" type="number" min="0" max="200" placeholder="B" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm font-bold" />
+                      </div>
+                    </div>
+                    <div>
+                      <label for="test-finish-long-note" class="block text-xs font-semibold text-slate-700 mb-1">Uzun Süren / Zorlayan Sorularla İlgili Notun</label>
+                      <textarea id="test-finish-long-note" rows="2" placeholder="Örn: 7. ve 14. sorularda çok vakit kaybettim, denklem kurarken takıldım..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                      <button type="button" id="btn-test-finish-save" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold min-h-[42px]">Testlerime Kaydet</button>
+                    </div>
+                  </div>
+                ` : ''}
 
                 ${tt.laps.length > 0 ? `
                   <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -3987,6 +4307,125 @@
           })())}
         </div>
       `;
+    }
+
+    function renderTestsView() {
+      return (() => {
+            const allSubs = getUniqueSubjects();
+            const logs = (state.testLogs || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            const filteredLogs = testLogSubjectFilter === 'all' ? logs : logs.filter(l => l.subjectId === testLogSubjectFilter);
+            const totalQs = filteredLogs.reduce((s, l) => s + Number(l.questionCount || 0), 0);
+            const totalMs = filteredLogs.reduce((s, l) => s + Number(l.totalMs || 0), 0);
+            const totalSlow = filteredLogs.reduce((s, l) => s + Number(l.slowCount || 0), 0);
+            const overallAvgQ = totalQs > 0 ? (totalMs / totalQs) : 0;
+            const bySub = {};
+            logs.forEach(l => {
+              if (!bySub[l.subjectId]) bySub[l.subjectId] = { count: 0, qs: 0, ms: 0, slow: 0 };
+              bySub[l.subjectId].count += 1;
+              bySub[l.subjectId].qs += Number(l.questionCount || 0);
+              bySub[l.subjectId].ms += Number(l.totalMs || 0);
+              bySub[l.subjectId].slow += Number(l.slowCount || 0);
+            });
+            return `
+              <div class="space-y-5">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Testlerim &amp; Süre Analizi</h2>
+                    <p class="text-xs text-slate-500">Test Kronometresi ile çözdüğün testlerin soru başı ortalama süreleri ve uzun soru notların</p>
+                  </div>
+                  <select id="test-logs-subject-filter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white min-h-[40px]">
+                    <option value="all" ${testLogSubjectFilter === 'all' ? 'selected' : ''}>Tüm Dersler</option>
+                    ${allSubs.map(sub => `<option value="${sub.id}" ${testLogSubjectFilter === sub.id ? 'selected' : ''}>${escapeHtml(formatCleanSubjectLabel(sub))}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase">Kayıtlı Test</p>
+                    <p class="text-2xl font-extrabold text-slate-900 mt-1">${filteredLogs.length}</p>
+                  </div>
+                  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase">Toplam Süre</p>
+                    <p class="text-2xl font-extrabold text-teal-700 mt-1">${formatMsToHMS(totalMs)}</p>
+                  </div>
+                  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase">Ort. Soru Süresi</p>
+                    <p class="text-2xl font-extrabold text-indigo-700 mt-1">${overallAvgQ > 0 ? formatMsToMS(overallAvgQ) : '-'}</p>
+                  </div>
+                  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase">2+ Dk Uzun Soru</p>
+                    <p class="text-2xl font-extrabold text-rose-600 mt-1">${totalSlow}</p>
+                  </div>
+                </div>
+
+                ${Object.keys(bySub).length > 0 ? `
+                  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-900">Ders Bazlı Test Hızı</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      ${Object.entries(bySub).map(([sId, agg]) => {
+                        const subObj = allSubs.find(x => x.id === sId) || getSubject(sId);
+                        const avgS = agg.qs > 0 ? (agg.ms / agg.qs) : 0;
+                        return `
+                          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                              <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(subObj ? formatCleanSubjectLabel(subObj) : sId)}</p>
+                              <p class="text-[11px] text-slate-500">${agg.count} test • ${agg.qs} soru</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                              <span class="text-xs font-extrabold text-teal-700 block">${avgS > 0 ? formatMsToMS(avgS) : '-'}/soru</span>
+                              ${agg.slow > 0 ? `<span class="text-[10px] font-bold text-rose-600">${agg.slow} uzun soru</span>` : ''}
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <div class="space-y-3">
+                  ${filteredLogs.length === 0 ? `
+                    <div class="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">
+                      Henüz kaydedilmiş test yok. <strong>Test Kronometresi</strong> sekmesinden bir test çözdükten sonra <strong>"Testi Bitir ve Kaydet"</strong> butonuna basarak buraya kaydedebilirsin.
+                    </div>
+                  ` : filteredLogs.map(log => {
+                    const subObj = allSubs.find(x => x.id === log.subjectId) || getSubject(log.subjectId);
+                    const avgQ = log.questionCount > 0 ? (log.totalMs / log.questionCount) : 0;
+                    return `
+                      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(subObj ? formatCleanSubjectLabel(subObj) : log.subjectId)}</span>
+                              <span class="text-xs text-slate-500 font-semibold">${escapeHtml(log.date || '')}</span>
+                              ${log.slowCount > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700">${log.slowCount} uzun soru (2+ dk)</span>` : ''}
+                            </div>
+                            <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(log.topicNote || 'Genel Test')}</h4>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold font-mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">${formatMsToHMS(log.totalMs || 0)}</span>
+                            <button type="button" data-delete-test-log="${log.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Test kaydını sil">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                          <span><strong>${log.questionCount || 0}</strong> soru</span>
+                          <span>Ort: <strong class="text-indigo-700">${avgQ > 0 ? formatMsToMS(avgQ) : '-'}</strong>/soru</span>
+                          ${(log.correct !== null && log.correct !== undefined && log.correct !== '') ? `<span class="font-bold text-emerald-700">${log.correct}D ${log.wrong || 0}Y ${log.blank || 0}B</span>` : ''}
+                        </div>
+                        ${log.longNote ? `
+                          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950">
+                            <strong class="block text-[11px] uppercase text-amber-800 mb-0.5">Uzun / Zorlayan Sorular Notu:</strong>
+                            ${escapeHtml(log.longNote)}
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+      })();
     }
 
     function applyTheme() {
@@ -4206,6 +4645,8 @@
         container.innerHTML = renderPlannerView();
       } else if (state.viewMode === 'timer') {
         container.innerHTML = renderTimerView();
+      } else if (state.viewMode === 'tests') {
+        container.innerHTML = renderTestsView();
       } else {
         container.innerHTML = renderSubjectView();
       }
@@ -4480,8 +4921,7 @@
       });
 
       document.getElementById('btn-brand-home').addEventListener('click', () => {
-        state.viewMode = 'subject';
-        state.selectedSubjectId = getSubjectsForLevel(state.examLevel)[0].id;
+        state.viewMode = 'overview';
         state.topicFilter = 'all';
         saveState();
         renderApp();
@@ -4540,10 +4980,25 @@
         renderApp();
       });
 
-      document.getElementById('btn-planner').addEventListener('click', () => {
-        state.viewMode = state.viewMode === 'planner' ? 'subject' : 'planner';
+      document.getElementById('btn-tests').addEventListener('click', () => {
+        state.viewMode = state.viewMode === 'tests' ? 'subject' : 'tests';
         saveState();
         renderApp();
+      });
+
+      document.getElementById('btn-planner').addEventListener('click', () => {
+        const enteringPlanner = state.viewMode !== 'planner';
+        state.viewMode = enteringPlanner ? 'planner' : 'subject';
+        saveState();
+        renderApp();
+        if (enteringPlanner) {
+          const streak = getStudyStreak();
+          if (streak >= 3) {
+            showToast(`🔥 Harika! ${streak} günlük kesintisiz çalışma serin devam ediyor, meşalen yanıyor!`);
+          } else if (streak > 0) {
+            showToast(`✨ ${streak} günlük serin var! 3 güne ulaşınca meşalen yanacak.`);
+          }
+        }
       });
 
       document.getElementById('btn-checklist').addEventListener('click', () => {
@@ -4742,7 +5197,8 @@
           const prevCell = state.plannerData[weekKey][cellKey];
           const newText = prevCell && prevCell.text ? `${prevCell.text} + ${topic}` : topic;
           const estMin = estimateTopicMinutes(subId, newText);
-          state.plannerData[weekKey][cellKey] = { text: newText, minutes: estMin, done: false, aiAdded: true };
+          const recKind = inferPlannerCellKind(subId, newText, newText.toLowerCase().includes('deneme') ? 'deneme' : 'tekrar');
+          state.plannerData[weekKey][cellKey] = { text: newText, minutes: estMin, kind: recKind, done: false, aiAdded: true };
           const recDays = getWeekDayDates(weekKey);
           if (recDays[Number(dayIdx)] && recDays[Number(dayIdx)].isoDate <= getLocalTodayIso()) {
             markTopicAsStudying(subId, topic);
@@ -4797,19 +5253,28 @@
             return true;
           });
 
+          let addedBrans = 0;
+          const trialSlotIds = ['trial-slot-1', 'trial-slot-2', 'trial-slot-3', 'trial-slot-4'];
           for (const bt of bransTrials) {
             if (existingTopics.has(bt.topic)) continue;
             const sortedDays = activeDays.slice().sort((a, b) => dayMinutes[a] - dayMinutes[b]);
+            let placed = false;
             for (const dIdx of sortedDays) {
               if (dayMinutes[dIdx] >= targetMins) continue;
-              const cellKey = `${bt.subjectId}__${dIdx}`;
-              if (!grid[cellKey] || !grid[cellKey].text) {
-                grid[cellKey] = { text: bt.topic, minutes: bt.minutes, done: false, aiAdded: true };
-                existingTopics.add(bt.topic);
-                dayMinutes[dIdx] += bt.minutes;
-                added++;
-                break;
+              const candidateRows = [bt.subjectId, ...trialSlotIds.filter(id => id !== bt.subjectId)];
+              for (const rowId of candidateRows) {
+                const cellKey = `${rowId}__${dIdx}`;
+                if (!grid[cellKey] || !grid[cellKey].text) {
+                  grid[cellKey] = { text: bt.topic, minutes: bt.minutes, kind: 'deneme', done: false, aiAdded: true };
+                  existingTopics.add(bt.topic);
+                  dayMinutes[dIdx] += bt.minutes;
+                  added++;
+                  addedBrans++;
+                  placed = true;
+                  break;
+                }
               }
+              if (placed) break;
             }
           }
 
@@ -4823,7 +5288,8 @@
               if (dayMinutes[dIdx] + mins > targetMins + 45) continue;
               const cellKey = `${item.subjectId}__${dIdx}`;
               if (!grid[cellKey] || !grid[cellKey].text) {
-                grid[cellKey] = { text: item.topic, minutes: mins, done: false, aiAdded: true };
+                const itemKind = item.topic.includes('(2. Tekrar)') ? 'soru' : 'tekrar';
+                grid[cellKey] = { text: item.topic, minutes: mins, kind: itemKind, done: false, aiAdded: true };
                 const cellDays = getWeekDayDates(weekKey);
                 if (cellDays[dIdx] && cellDays[dIdx].isoDate <= getLocalTodayIso()) {
                   markTopicAsStudying(item.subjectId, item.topic);
@@ -4838,7 +5304,7 @@
 
           saveState();
           renderApp();
-          showToast(`${added} çalışma & branş denemesi günlük ${Number(state.dailyTargetHours || 9)} saat hedefine göre dağıtıldı!`);
+          showToast(`${added} çalışma (${addedBrans} branş denemesi, konu bitirme %${getOverallTrackCompletionPct()} bazlı) haftaya dağıtıldı!`);
           return;
         }
 
@@ -4900,6 +5366,7 @@
           const weekKey = state.plannerStartDate || getMondayOfWeek();
           const cur = (state.plannerData[weekKey] && state.plannerData[weekKey][cellKey]) || { text: '', done: false };
           document.getElementById('planner-cell-text').value = cur.text || '';
+          document.getElementById('planner-cell-kind').value = inferPlannerCellKind(subId, cur.text || '', cur.kind);
           document.getElementById('planner-cell-minutes').value = cur.minutes || (cur.text ? estimateTopicMinutes(subId, cur.text) : 60);
           document.getElementById('planner-cell-done').checked = Boolean(cur.done);
           document.getElementById('planner-cell-modal').classList.remove('hidden');
@@ -4961,6 +5428,7 @@
           txtEl.value = txtEl.value.trim() ? `${txtEl.value.trim()} + ${e.target.value}` : e.target.value;
           if (activePlannerCell) {
             document.getElementById('planner-cell-minutes').value = estimateTopicMinutes(activePlannerCell.subId, txtEl.value);
+            document.getElementById('planner-cell-kind').value = inferPlannerCellKind(activePlannerCell.subId, txtEl.value);
           }
         }
       });
@@ -4979,11 +5447,12 @@
         const weekKey = state.plannerStartDate || getMondayOfWeek();
         if (!state.plannerData[weekKey]) state.plannerData[weekKey] = {};
         const txt = document.getElementById('planner-cell-text').value.trim();
+        const kind = document.getElementById('planner-cell-kind').value || inferPlannerCellKind(activePlannerCell.subId, txt);
         const mins = Number(document.getElementById('planner-cell-minutes').value || 0) || estimateTopicMinutes(activePlannerCell.subId, txt);
         const done = document.getElementById('planner-cell-done').checked;
         if (txt) {
           const prev = state.plannerData[weekKey][activePlannerCell.cellKey] || {};
-          state.plannerData[weekKey][activePlannerCell.cellKey] = { text: txt, minutes: mins, done, aiAdded: Boolean(prev.aiAdded), carriedOver: Boolean(prev.carriedOver), carriedFrom: prev.carriedFrom };
+          state.plannerData[weekKey][activePlannerCell.cellKey] = { text: txt, kind, minutes: mins, done, aiAdded: Boolean(prev.aiAdded), carriedOver: Boolean(prev.carriedOver), carriedFrom: prev.carriedFrom };
           const dIdxNum = Number(activePlannerCell.cellKey.split('__')[1]);
           const cellDays = getWeekDayDates(weekKey);
           if (!done && cellDays[dIdxNum] && cellDays[dIdxNum].isoDate <= getLocalTodayIso()) {
@@ -5277,6 +5746,7 @@
           return;
         }
         if (e.target.closest('#btn-exam-toggle')) {
+          unlockKeklikAudio();
           const et = state.examTimer || { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], targetMins: 165, laps: [] };
           if (!et.breaks) et.breaks = [];
           const now = Date.now();
@@ -5316,6 +5786,7 @@
           return;
         }
         if (e.target.closest('#btn-exam-reset')) {
+          lastAlertedExamLapIdx = -1;
           const preset = state.examTimer ? state.examTimer.targetMins : 165;
           state.examTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], targetMins: preset, laps: [] };
           saveState();
@@ -5323,6 +5794,7 @@
           return;
         }
         if (e.target.closest('#btn-test-toggle')) {
+          unlockKeklikAudio();
           const tt = state.testTimer || { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: 'tyt-turkce', topicNote: '', laps: [] };
           if (!tt.breaks) tt.breaks = [];
           const now = Date.now();
@@ -5362,13 +5834,88 @@
           return;
         }
         if (e.target.closest('#btn-test-reset')) {
+          lastAlertedTestLapIdx = -1;
           const prevSub = state.testTimer ? state.testTimer.subjectId : 'tyt-turkce';
           const prevNote = state.testTimer ? state.testTimer.topicNote : '';
           state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: prevSub, topicNote: prevNote, laps: [] };
+          testFinishPanelOpen = false;
           saveState();
           renderApp();
           return;
         }
+        if (e.target.closest('#btn-test-finish-open')) {
+          testFinishPanelOpen = !testFinishPanelOpen;
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-test-finish-cancel')) {
+          testFinishPanelOpen = false;
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-test-finish-save')) {
+          const tt = state.testTimer || { subjectId: 'tyt-turkce', topicNote: '', laps: [] };
+          const qCount = Math.max(1, Number(document.getElementById('test-finish-qcount')?.value || tt.laps.length || 20));
+          const cVal = document.getElementById('test-finish-correct')?.value;
+          const wVal = document.getElementById('test-finish-wrong')?.value;
+          const bVal = document.getElementById('test-finish-blank')?.value;
+          const longNote = (document.getElementById('test-finish-long-note')?.value || '').trim();
+          const totalMs = getTestMainElapsedMs();
+          const lapsCopy = (tt.laps || []).slice();
+          const slowCount = lapsCopy.filter(l => l.ms >= 120000).length;
+          if (!Array.isArray(state.testLogs)) state.testLogs = [];
+          state.testLogs.push({
+            id: 'tst-' + Date.now(),
+            date: getLocalTodayIso(),
+            createdAt: Date.now(),
+            subjectId: tt.subjectId || 'tyt-turkce',
+            topicNote: (tt.topicNote || '').trim(),
+            totalMs,
+            breakMs: getBreakElapsedMs(tt),
+            laps: lapsCopy,
+            questionCount: qCount,
+            slowCount,
+            correct: cVal === '' ? null : Number(cVal),
+            wrong: wVal === '' ? 0 : Number(wVal),
+            blank: bVal === '' ? 0 : Number(bVal),
+            longNote
+          });
+          const prevSub = tt.subjectId || 'tyt-turkce';
+          state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: prevSub, topicNote: '', laps: [] };
+          testFinishPanelOpen = false;
+          state.viewMode = 'tests';
+          saveState();
+          renderApp();
+          showToast('Test ve uzun soru notun Testler kısmına kaydedildi!');
+          return;
+        }
+        const delTestBtn = e.target.closest('[data-delete-test-log]');
+        if (delTestBtn) {
+          const logId = delTestBtn.dataset.deleteTestLog;
+          state.testLogs = (state.testLogs || []).filter(l => l.id !== logId);
+          saveState();
+          renderApp();
+          showToast('Test kaydı silindi.');
+          return;
+        }
+        if (e.target.closest('#btn-overview-go-tests')) {
+          state.viewMode = 'tests';
+          saveState();
+          renderApp();
+          return;
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code !== 'Space') return;
+        if (state.viewMode !== 'timer' || (timerSubMode !== 'exam' && timerSubMode !== 'test')) return;
+        const active = document.activeElement;
+        const tag = active ? active.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) return;
+        if (document.querySelector('#planner-cell-modal:not(.hidden), #genel-exam-modal:not(.hidden), #end-day-modal:not(.hidden), #track-modal:not(.hidden), #exam-modal:not(.hidden), #confirm-modal:not(.hidden), #data-modal:not(.hidden)')) return;
+        e.preventDefault();
+        const targetBtn = document.getElementById(timerSubMode === 'exam' ? 'btn-exam-next-q' : 'btn-test-next-q');
+        if (targetBtn) targetBtn.click();
       });
 
       document.getElementById('app-content').addEventListener('change', (e) => {
@@ -5382,6 +5929,11 @@
           if (!state.testTimer) state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: e.target.value, topicNote: '', laps: [] };
           state.testTimer.subjectId = e.target.value;
           saveState();
+          return;
+        }
+        if (e.target.id === 'test-logs-subject-filter') {
+          testLogSubjectFilter = e.target.value || 'all';
+          renderApp();
           return;
         }
       });
