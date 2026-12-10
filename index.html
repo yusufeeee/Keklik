@@ -3385,7 +3385,7 @@
           if (score > 0) {
             subItems.push({
               subjectId: sub.id,
-              subjectLabel: `${sub.lvl} ${sub.shortName}`,
+              subjectLabel: (sub.shortName.startsWith('TYT ') || sub.shortName.startsWith('AYT ') || sub.id === 'geometri') ? sub.shortName : `${sub.lvl} ${sub.shortName}`,
               topic: isSpacedRepeat ? `${t.name} (14 Gün Tekrarı)` : t.name,
               rawTopic: t.name,
               wrong: w,
@@ -5389,9 +5389,8 @@
             }
           });
 
-          const baseTargetMins = Number(state.dailyTargetHours || 9) * 60;
+          const targetMins = Number(state.dailyTargetHours || 9) * 60;
           const lightenedMode = prevTotalCount >= 4 && prevCompletionRate < 0.6;
-          const targetMins = lightenedMode ? Math.round(baseTargetMins * 0.85) : baseTargetMins;
           const offVal = (state.plannerOffDays || {})[weekKey];
           const activeDays = [0, 1, 2, 3, 4, 5, 6].filter(d => {
             if (String(d) === String(offVal)) return false;
@@ -5430,6 +5429,8 @@
             }
           }
 
+          // Pass 1: Dengeli yerleştirme (günde max 2 ağır ders)
+          const leftoverQueue = [];
           for (const item of combinedQueue) {
             if (existingTopics.has(item.topic)) continue;
             const mins = estimateTopicMinutes(item.subjectId, item.topic);
@@ -5438,10 +5439,10 @@
               if (isHeavy && dayHeavyCount[a] !== dayHeavyCount[b]) return dayHeavyCount[a] - dayHeavyCount[b];
               return dayMinutes[a] - dayMinutes[b];
             });
-            if (sortedDays.length === 0 || dayMinutes[sortedDays[0]] >= targetMins) break;
-
+            let placed = false;
             for (const dIdx of sortedDays) {
-              if (dayMinutes[dIdx] + mins > targetMins + 35) continue;
+              if (dayMinutes[dIdx] >= targetMins) continue;
+              if (dayMinutes[dIdx] + mins > targetMins + 40) continue;
               if (isHeavy && dayHeavyCount[dIdx] >= 2) continue;
               const cellKey = `${item.subjectId}__${dIdx}`;
               if (!grid[cellKey] || !grid[cellKey].text) {
@@ -5456,6 +5457,52 @@
                 added++;
                 if (item.isPractice) addedPractice++;
                 if (item.isSpacedRepeat) addedSpaced++;
+                placed = true;
+                break;
+              }
+            }
+            if (!placed) leftoverQueue.push(item);
+          }
+
+          // Pass 2: Hedef saate tam ulaşmak için kalan boşlukları sıradaki yeni konularla ('none') ve bekleyenlerle doldur
+          const freshBuckets = [];
+          getUniqueSubjects().forEach(sub => {
+            const fresh = getAllTopics(sub).filter(t => {
+              const st = getTopicMeta(sub.id, t.name).status;
+              return (st === 'none' || st === 'studying') && !existingTopics.has(t.name) && !prevWeekTopics.has(t.name);
+            }).slice(0, 4).map(t => ({ subjectId: sub.id, topic: t.name, kind: 'konu', isPractice: false, isSpacedRepeat: false }));
+            if (fresh.length > 0) freshBuckets.push(fresh);
+          });
+          const freshQueue = [];
+          let fRound = 0, fMore = true;
+          while (fMore) {
+            fMore = false;
+            freshBuckets.forEach(b => {
+              if (fRound < b.length) { freshQueue.push(b[fRound]); fMore = true; }
+            });
+            fRound++;
+          }
+
+          for (const item of [...leftoverQueue, ...freshQueue]) {
+            if (existingTopics.has(item.topic)) continue;
+            const mins = estimateTopicMinutes(item.subjectId, item.topic);
+            const sortedDays = activeDays.slice().sort((a, b) => dayMinutes[a] - dayMinutes[b]);
+            if (sortedDays.length === 0 || dayMinutes[sortedDays[0]] >= targetMins - 15) break;
+            for (const dIdx of sortedDays) {
+              if (dayMinutes[dIdx] >= targetMins - 15) continue;
+              if (dayMinutes[dIdx] + mins > targetMins + 45) continue;
+              const cellKey = `${item.subjectId}__${dIdx}`;
+              if (!grid[cellKey] || !grid[cellKey].text) {
+                grid[cellKey] = { text: item.topic, minutes: mins, kind: item.kind || 'konu', done: false, aiAdded: true };
+                const cellDays = getWeekDayDates(weekKey);
+                if (cellDays[dIdx] && cellDays[dIdx].isoDate <= getLocalTodayIso()) {
+                  markTopicAsStudying(item.subjectId, item.topic);
+                }
+                existingTopics.add(item.topic);
+                dayMinutes[dIdx] += mins;
+                added++;
+                if (item.isPractice) addedPractice++;
+                if (item.isSpacedRepeat) addedSpaced++;
                 break;
               }
             }
@@ -5466,7 +5513,7 @@
           if (addedPractice > 0) bullets.push(`"Soru Çözmem Gerek" işaretlediğin ${addedPractice} konu doğrudan Soru Çözme olarak atandı.`);
           if (addedSpaced > 0) bullets.push(`14+ gündür tekrar edilmeyen ${addedSpaced} tamamlanmış konu unutmaman için programa geri alındı.`);
           if (skippedPrevCount > 0) bullets.push(`Önceki haftada yer alan ${skippedPrevCount} konu tekrar edilmemesi için bu haftaya yığılmadı.`);
-          if (lightenedMode) bullets.push(`Geçen haftaki tamamlanma oranı %${Math.round(prevCompletionRate * 100)} olduğu için bu hafta %15 daha hafif ve toparlayıcı kuruldu.`);
+          if (lightenedMode) bullets.push(`Geçen haftaki tamamlanma oranı %${Math.round(prevCompletionRate * 100)} olduğu için yeni konular hafifletilip günlük ${Number(state.dailyTargetHours || 9)} saat hedefine göre dengelendi.`);
           bullets.push('Ağır sayısal/fen dersleri aynı güne en fazla 2 blok gelecek şekilde dengelendi.');
           state.plannerAiSummary = { weekKey, createdAt: Date.now(), bullets };
 
