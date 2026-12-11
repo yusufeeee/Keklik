@@ -1301,6 +1301,91 @@
     // =========================================================================
     const STORAGE_KEY = 'yks_brans_takip_v1';
 
+    const TOPIC_PREREQUISITES = {
+      // AYT Kimya
+      'ayt-kimya::Periyodik Özellikler ve Yükseltgenme Basamakları': ['Modern Atom Teorisi (Kuantum Sayıları, Orbitaller, Elektron Dizilimi)'],
+      'ayt-kimya::Gaz Karışımları, Kısmi Basınç ve Gerçek Gazlar': ['Gazlar (Gaz Yasaları, İdeal Gaz Denklemi)'],
+      'ayt-kimya::Kimyasal Tepkimelerde Hız (Hız Bağıntısı, Aktivasyon Enerjisi)': ['Kimyasal Tepkimelerde Enerji (Entalpi, Hess Yasası, Bağ Enerjileri)'],
+      'ayt-kimya::Kimyasal Denge (Kc, Kp, Le Chatelier İlkesi)': ['Kimyasal Tepkimelerde Hız (Hız Bağıntısı, Aktivasyon Enerjisi)'],
+      'ayt-kimya::Sulu Çözelti Dengeleri (Asit-Baz Dengesi, pH-pOH, Tampon, Titrasyon)': ['Kimyasal Denge (Kc, Kp, Le Chatelier İlkesi)'],
+      'ayt-kimya::Çözünürlük Dengesi (Kçç)': ['Kimyasal Denge (Kc, Kp, Le Chatelier İlkesi)'],
+      'ayt-kimya::Elektrokimyasal Piller (Galvanik Hücreler, Nernst)': ['Redoks Tepkimeleri ve Denkleştirme'],
+      'ayt-kimya::Elektroliz ve Korozyon': ['Elektrokimyasal Piller (Galvanik Hücreler, Nernst)'],
+      'ayt-kimya::Hidrokarbonlar (Alkanlar, Alkenler, Alkinler, Aromatik Bileşikler)': ['Karbon Kimyasına Giriş (Hibritleşme, VSEPR, Molekül Geometrisi)'],
+      'ayt-kimya::Fonksiyonel Gruplar (Alkoller ve Eterler)': ['Hidrokarbonlar (Alkanlar, Alkenler, Alkinler, Aromatik Bileşikler)'],
+      'ayt-kimya::Karbonil Bileşikleri (Aldehitler ve Ketonlar)': ['Fonksiyonel Gruplar (Alkoller ve Eterler)'],
+      'ayt-kimya::Karboksilik Asitler ve Esterler': ['Karbonil Bileşikleri (Aldehitler ve Ketonlar)'],
+
+      // AYT Matematik
+      'ayt-matematik::Parabol (İkinci Dereceden Fonksiyonlar)': ['Fonksiyonlar ve Uygulamaları (Grafik, Dönüşüm, Artan-Azalan)', 'İkinci Dereceden Denklemler'],
+      'ayt-matematik::İkinci Dereceden Eşitsizlikler ve Sistemler': ['İkinci Dereceden Denklemler'],
+      'ayt-matematik::Trigonometri II (Toplam-Fark, Yarım Açı, Trigonometrik Denklemler)': ['Trigonometri I (Birim Çember, Oranlar, Özdeşlikler, Teoremler)'],
+      'ayt-matematik::Limit ve Süreklilik': ['Fonksiyonlar ve Uygulamaları (Grafik, Dönüşüm, Artan-Azalan)'],
+      'ayt-matematik::Türev Alma Kuralları': ['Limit ve Süreklilik'],
+      'ayt-matematik::Türevin Geometrik Yorumu (Teğet ve Normal)': ['Türev Alma Kuralları'],
+      'ayt-matematik::Türevin Uygulamaları (Artan-Azalan, Ekstremum, Maks-Min Problemleri)': ['Türev Alma Kuralları'],
+      'ayt-matematik::Belirsiz İntegral ve Değişken Değiştirme': ['Türev Alma Kuralları'],
+      'ayt-matematik::Belirli İntegral ve Alan Hesabı': ['Belirsiz İntegral ve Değişken Değiştirme'],
+
+      // AYT Fizik
+      'ayt-fizik::İki Boyutta Hareket (Atışlar)': ['Vektörler', 'Bir Boyutta Sabit İvmeli Hareket'],
+      'ayt-fizik::İtme ve Çizgisel Momentum': ['Newton’un Hareket Yasaları (AYT)'],
+      'ayt-fizik::Kütle Merkezi ve Ağırlık Merkezi': ['Tork ve Denge'],
+      'ayt-fizik::Elektriksel Potansiyel ve İş': ['Elektriksel Kuvvet ve Elektrik Alan'],
+      'ayt-fizik::Düzgün Elektrik Alan ve Sığa (Paralel Levhalar, Kondansatör)': ['Elektriksel Potansiyel ve İş'],
+      'ayt-fizik::Elektromanyetik İndüksiyon (Faraday ve Lenz)': ['Manyetizma ve Manyetik Alan / Manyetik Kuvvet'],
+      'ayt-fizik::Alternatif Akım (RLC, Empedans, Rezonans)': ['Elektromanyetik İndüksiyon (Faraday ve Lenz)'],
+      'ayt-fizik::Transformatörler': ['Alternatif Akım (RLC, Empedans, Rezonans)'],
+      'ayt-fizik::Dönerek Öteleme Hareketi ve Eylemsizlik Momenti': ['Düzgün Çembersel Hareket'],
+      'ayt-fizik::Açısal Momentum': ['Dönerek Öteleme Hareketi ve Eylemsizlik Momenti'],
+      'ayt-fizik::Compton Saçılması ve De Broglie Dalga Boyu': ['Fotoelektrik Olay'],
+
+      // AYT Biyoloji
+      'ayt-biyoloji::Genetik Şifre ve Protein Sentezi': ['Nükleik Asitler (DNA ve RNA Yapısı, Replikasyon)'],
+      'ayt-biyoloji::Biyoteknoloji ve Genetik Mühendisliği': ['Genetik Şifre ve Protein Sentezi'],
+      'ayt-biyoloji::Fotosentez ve Kemosentez': ['Canlılık ve Enerji (ATP, Enzim İlişkisi)'],
+      'ayt-biyoloji::Hücresel Solunum ve Fermantasyon': ['Canlılık ve Enerji (ATP, Enzim İlişkisi)'],
+
+      // Geometri
+      'geometri::Dik Üçgen (Pisagor ve Öklid)': ['Doğruda ve Üçgende Açılar'],
+      'geometri::İkizkenar ve Eşkenar Üçgen': ['Dik Üçgen (Pisagor ve Öklid)'],
+      'geometri::Üçgende Açıortay ve Kenarortay': ['Üçgende Eşlik ve Benzerlik'],
+      'geometri::Üçgende Alan': ['Dik Üçgen (Pisagor ve Öklid)'],
+      'geometri::Dairede Alan ve Çevre': ['Çemberde Açı, Teğet ve Kiriş Özellikleri'],
+      'geometri::Doğrunun Analitik İncelenmesi': ['Noktanın Analitik İncelenmesi'],
+      'geometri::Çemberin Analitik İncelenmesi': ['Doğrunun Analitik İncelenmesi', 'Çemberde Açı, Teğet ve Kiriş Özellikleri'],
+
+      // TYT Fen
+      'tyt-fen::Kimyasal Tepkimeler ve Hesaplamalar': ['Mol Kavramı'],
+      'tyt-fen::Asitler, Bazlar ve Tuzlar': ['Kimyasal Tepkimeler ve Hesaplamalar'],
+      'tyt-fen::Elektrik Akımı ve Basit Devreler': ['Elektrostatik'],
+      'tyt-fen::Kaldırma Kuvveti': ['Basınç (Katı, Sıvı, Gaz)'],
+      'tyt-fen::Hücre Zarından Madde Geçişleri': ['Hücre ve Organeller']
+    };
+
+    function getTopicPrerequisites(subjectId, rawTopic) {
+      return TOPIC_PREREQUISITES[`${subjectId}::${rawTopic}`] || [];
+    }
+
+    function getMissingPrerequisites(subjectId, rawTopic, visited = new Set()) {
+      const key = `${subjectId}::${rawTopic}`;
+      if (visited.has(key)) return [];
+      visited.add(key);
+      const direct = getTopicPrerequisites(subjectId, rawTopic);
+      const missing = [];
+      direct.forEach(pName => {
+        const meta = getTopicMeta(subjectId, pName);
+        if (meta.status !== 'done') {
+          const deeper = getMissingPrerequisites(subjectId, pName, visited);
+          deeper.forEach(d => {
+            if (!missing.includes(d)) missing.push(d);
+          });
+          if (!missing.includes(pName)) missing.push(pName);
+        }
+      });
+      return missing;
+    }
+
     const TRACKS = {
       sayisal: {
         label: 'Sayısal',
@@ -1359,6 +1444,9 @@
     let activePlannerCell = null;
     let testFinishPanelOpen = false;
     let testLogSubjectFilter = 'all';
+    let testLogTopicFilter = 'all';
+    let editingTestLogId = null;
+    let expandedTestLogIds = new Set();
 
     const MOTIVATION_QUOTES = [
       'Başarı, her gün tekrarlanan küçük çabaların toplamıdır. Bugün kapattığın bir konu, sınav günü sana net olarak döner.',
@@ -3381,6 +3469,7 @@
           const isReview = meta.status === 'review';
           const isStudying = meta.status === 'studying';
           const isSpacedRepeat = meta.status === 'done' && meta.doneAt && (nowMs - Number(meta.doneAt) >= fourteenDaysMs);
+          const missingPrereqs = getMissingPrerequisites(sub.id, t.name);
           const score = (isStuck ? 36 : 0) + (isPractice ? 24 : 0) + (isReview ? 15 : 0) + (isSpacedRepeat ? 14 : 0) + (w * 3) + (b * 2) + (isStudying ? 5 : 0);
           if (score > 0) {
             subItems.push({
@@ -3395,12 +3484,31 @@
               isReview,
               isStudying,
               isSpacedRepeat,
+              missingPrereqs,
               score
             });
           }
         });
         subItems.sort((a, b) => b.score - a.score);
-        if (subItems.length > 0) buckets.push(subItems);
+        // Tamamlanma durumuna bakmaksızın, aynı ders içindeki ön koşul konuları her zaman bağlı konuların önüne al
+        const orderedSubItems = [];
+        const placedNames = new Set();
+        function pushWithDeps(item) {
+          if (placedNames.has(item.rawTopic)) return;
+          const allPrereqs = getTopicPrerequisites(item.subjectId, item.rawTopic);
+          allPrereqs.forEach(pName => {
+            const depItem = subItems.find(x => x.rawTopic === pName);
+            if (depItem && !placedNames.has(pName)) {
+              pushWithDeps(depItem);
+            }
+          });
+          if (!placedNames.has(item.rawTopic)) {
+            placedNames.add(item.rawTopic);
+            orderedSubItems.push(item);
+          }
+        }
+        subItems.forEach(item => pushWithDeps(item));
+        if (orderedSubItems.length > 0) buckets.push(orderedSubItems);
       });
 
       // Round-robin across all subjects so topics are distributed homogeneously!
@@ -3777,6 +3885,7 @@
                         ${r.isSpacedRepeat ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">14 Gün Tekrarı</span>` : ''}
                         ${!r.isStuck && r.isReview ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">Öncelikli Tekrar</span>` : ''}
                         ${!r.isReview && r.isStudying ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Çalışılıyor</span>` : ''}
+                        ${(r.missingPrereqs && r.missingPrereqs.length > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200" title="Bu konudan önce bitirilmesi gereken ön koşul">Ön Koşul: ${escapeHtml(r.missingPrereqs[0].split(' (')[0])}</span>` : ''}
                       </div>
                       <p class="text-xs font-bold text-slate-900 mt-1 truncate">${escapeHtml(r.topic)}</p>
                     </div>
@@ -4154,14 +4263,14 @@
       const examStuck = state.viewMode === 'timer' && timerSubMode === 'exam' && et.running && examQMs >= 120000;
       const testStuck = state.viewMode === 'timer' && timerSubMode === 'test' && tt.running && testQMs >= 120000;
       if (examStuck && examQMs < 123000) {
-        const lapIdx = (et.laps || []).length;
+        const lapIdx = (et.activeLapIndex !== null && et.activeLapIndex !== undefined) ? et.activeLapIndex : (et.laps || []).length;
         if (lastAlertedExamLapIdx !== lapIdx) {
           lastAlertedExamLapIdx = lapIdx;
           playStuckQuestionBeep();
         }
       }
       if (testStuck && testQMs < 123000) {
-        const lapIdx = (tt.laps || []).length;
+        const lapIdx = (tt.activeLapIndex !== null && tt.activeLapIndex !== undefined) ? tt.activeLapIndex : (tt.laps || []).length;
         if (lastAlertedTestLapIdx !== lapIdx) {
           lastAlertedTestLapIdx = lapIdx;
           playStuckQuestionBeep();
@@ -4246,7 +4355,10 @@
 
               </div>
             </div>
-          ` : (timerSubMode === 'exam' ? `
+          ` : (timerSubMode === 'exam' ? (() => {
+            const examActiveIdx = (et.activeLapIndex !== null && et.activeLapIndex !== undefined && et.laps[et.activeLapIndex]) ? et.activeLapIndex : null;
+            const skippedExamLaps = et.laps.filter(l => l.skipped);
+            return `
             <div class="space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Ana Sınav Süresi -->
@@ -4264,13 +4376,15 @@
                 </div>
 
                 <!-- Soru Başına Süre -->
-                <div class="bg-white p-6 rounded-3xl border border-violet-200 shadow-sm text-center space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-violet-700">Mevcut Soru (${et.laps.length + 1}. Soru)</span>
+                <div class="bg-white p-6 rounded-3xl border ${examActiveIdx !== null ? 'border-amber-400 ring-2 ring-amber-100' : 'border-violet-200'} shadow-sm text-center space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider ${examActiveIdx !== null ? 'text-amber-700' : 'text-violet-700'}">
+                      ${examActiveIdx !== null ? `${examActiveIdx + 1}. Soruya Dönüldü` : `Mevcut Soru (${et.laps.length + 1}. Soru)`}
+                    </span>
                     <span class="text-xs font-bold text-slate-500">Ort: ${avgLapMs > 0 ? formatMsToMS(avgLapMs) : '-'}</span>
                   </div>
                   <p id="exam-q-timer-display" class="text-4xl sm:text-5xl font-extrabold font-mono ${getLiveQColorClass(getExamQElapsedMs(), 'text-violet-700')}">${formatMsToMS(getExamQElapsedMs())}</p>
-                  <p class="text-xs text-slate-500">Her soruda sıfırlanır ve tur kaydeder</p>
+                  <p class="text-xs text-slate-500">${examActiveIdx !== null ? 'Tur Kaydet veya Boş Geç deyince yeni soruya dönersin' : 'Her soruda sıfırlanır ve tur kaydeder'}</p>
                 </div>
               </div>
 
@@ -4283,41 +4397,62 @@
                 <button type="button" id="btn-exam-next-q"
                   class="px-7 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-extrabold min-h-[52px] flex items-center gap-2 shadow-md">
                   <i data-lucide="skip-forward" class="w-5 h-5"></i>
-                  <span>Sonraki Soru (Tur Kaydet)</span>
+                  <span>${examActiveIdx !== null ? 'Soruyu Güncelle' : 'Sonraki Soru (Tur Kaydet)'}</span>
+                </button>
+                <button type="button" id="btn-exam-skip-q"
+                  class="px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold min-h-[48px] flex items-center gap-2 shadow-sm">
+                  <i data-lucide="corner-up-right" class="w-4 h-4"></i>
+                  <span>Boş Geç</span>
                 </button>
                 <button type="button" id="btn-exam-reset"
                   class="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold min-h-[48px]">
                   Sıfırla
                 </button>
               </div>
-              <p class="text-center text-[11px] text-slate-500">İpucu: Klavyeden <strong>Space (Boşluk)</strong> tuşuna basarak da hızlıca sonraki soruya geçebilirsin.</p>
+              <p class="text-center text-[11px] text-slate-500">İpucu: <strong>Space</strong> ile sonraki soruya geçebilir, <strong>B</strong> tuşuyla boş bırakabilir, aşağıdaki kartlara tıklayarak eski soruya dönebilirsin.</p>
 
               ${et.laps.length > 0 ? `
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-sm font-bold text-slate-900">Soru Bazlı Süre Kayıtları (${et.laps.length} Soru)</h3>
-                    ${slowLaps.length > 0 ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">${slowLaps.length} soru 2+ dk sürdü</span>` : ''}
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${skippedExamLaps.length > 0 ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">${skippedExamLaps.length} boş</span>` : ''}
+                      ${slowLaps.length > 0 ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">${slowLaps.length} soru 2+ dk sürdü</span>` : ''}
+                    </div>
                   </div>
                   <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-56 overflow-y-auto">
-                    ${et.laps.map((l, idx) => `
-                      <div class="p-2.5 rounded-xl border text-center ${getLapColorClass(l.ms, et.laps)}">
-                        <span class="text-[10px] font-bold block opacity-75">${idx + 1}. Soru</span>
-                        <span class="text-xs font-extrabold font-mono">${formatMsToMS(l.ms)}</span>
-                      </div>
-                    `).join('')}
+                    ${et.laps.map((l, idx) => {
+                      const isCurrentReturn = examActiveIdx === idx;
+                      const cardCls = l.skipped
+                        ? 'border-dashed border-amber-400 bg-amber-50 text-amber-900'
+                        : getLapColorClass(l.ms, et.laps);
+                      return `
+                        <button type="button" data-exam-return-lap="${idx}" title="Bu soruya geri dön"
+                          class="p-2.5 rounded-xl border text-center transition-all hover:scale-[1.02] cursor-pointer ${cardCls} ${isCurrentReturn ? 'ring-2 ring-indigo-500 ring-offset-1' : ''}">
+                          <span class="text-[10px] font-bold block opacity-80">${idx + 1}. Soru ${l.skipped ? '<span class="ml-0.5 px-1 rounded bg-amber-200/80 text-amber-950 font-extrabold">Boş</span>' : ''}</span>
+                          <span class="text-xs font-extrabold font-mono">${formatMsToMS(l.ms)}</span>
+                        </button>
+                      `;
+                    }).join('')}
                   </div>
                 </div>
               ` : ''}
             </div>
-          ` : (() => {
-            const tt = state.testTimer || { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, subjectId: 'tyt-turkce', topicNote: '', laps: [] };
+          `;
+          })() : (() => {
+            const tt = state.testTimer || { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, subjectId: 'tyt-turkce', topicNote: '', laps: [], activeLapIndex: null };
             const allSubs = getUniqueSubjects();
+            const selectedTestSub = allSubs.find(s => s.id === tt.subjectId) || allSubs[0];
+            const subTopics = selectedTestSub ? getAllTopics(selectedTestSub) : [];
             const avgTestLap = tt.laps.length > 0 ? (tt.laps.reduce((sum, l) => sum + l.ms, 0) / tt.laps.length) : 0;
             const slowTestLaps = tt.laps.filter(l => l.ms >= 120000);
+            const skippedTestLaps = tt.laps.filter(l => l.skipped);
+            const testActiveIdx = (tt.activeLapIndex !== null && tt.activeLapIndex !== undefined && tt.laps[tt.activeLapIndex]) ? tt.activeLapIndex : null;
             const totalTestMs = getTestMainElapsedMs();
+            const hasExactTopicMatch = subTopics.some(t => t.name === (tt.topicNote || ''));
             return `
               <div class="space-y-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label for="test-timer-subject" class="block text-xs font-bold text-slate-700 mb-1">Çözülen Ders</label>
                     <select id="test-timer-subject" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white min-h-[44px]">
@@ -4327,8 +4462,17 @@
                     </select>
                   </div>
                   <div>
-                    <label for="test-timer-topic" class="block text-xs font-bold text-slate-700 mb-1">Test / Konu Notu (İsteğe Bağlı)</label>
-                    <input id="test-timer-topic" type="text" value="${escapeHtml(tt.topicNote || '')}" placeholder="Örn: Polinomlar Test 3"
+                    <label for="test-timer-topic-select" class="block text-xs font-bold text-slate-700 mb-1">Konu Kategorisi Seç</label>
+                    <select id="test-timer-topic-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white min-h-[44px]">
+                      <option value="" ${!tt.topicNote ? 'selected' : ''}>Genel / Karışık Konu</option>
+                      ${subTopics.map(t => `
+                        <option value="${escapeHtml(t.name)}" ${tt.topicNote === t.name ? 'selected' : ''}>${escapeHtml(t.name)}</option>
+                      `).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label for="test-timer-topic" class="block text-xs font-bold text-slate-700 mb-1">Özel Test Adı / Not (İsteğe Bağlı)</label>
+                    <input id="test-timer-topic" type="text" value="${escapeHtml(hasExactTopicMatch ? tt.topicNote : (tt.topicNote || ''))}" placeholder="Örn: Polinomlar Test 3"
                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm min-h-[44px]" />
                   </div>
                 </div>
@@ -4339,13 +4483,15 @@
                     <p id="test-main-timer-display" class="text-4xl sm:text-5xl font-extrabold text-slate-900 font-mono">${formatMsToHMS(getTestMainElapsedMs())}</p>
                     <p class="text-xs text-slate-500">Verilen Ara: <strong id="test-break-display" class="font-mono text-amber-700">${formatMsToHMS(getBreakElapsedMs(tt))}</strong></p>
                   </div>
-                  <div class="bg-white p-6 rounded-3xl border border-teal-200 shadow-sm text-center space-y-3">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">Mevcut Soru (${tt.laps.length + 1}. Soru)</span>
+                  <div class="bg-white p-6 rounded-3xl border ${testActiveIdx !== null ? 'border-amber-400 ring-2 ring-amber-100' : 'border-teal-200'} shadow-sm text-center space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold uppercase tracking-wider ${testActiveIdx !== null ? 'text-amber-700' : 'text-teal-700'}">
+                        ${testActiveIdx !== null ? `${testActiveIdx + 1}. Soruya Dönüldü` : `Mevcut Soru (${tt.laps.length + 1}. Soru)`}
+                      </span>
                       <span class="text-xs font-bold text-slate-500">Ort: ${avgTestLap > 0 ? formatMsToMS(avgTestLap) : '-'}</span>
                     </div>
                     <p id="test-q-timer-display" class="text-4xl sm:text-5xl font-extrabold font-mono ${getLiveQColorClass(getTestQElapsedMs(), 'text-teal-700')}">${formatMsToMS(getTestQElapsedMs())}</p>
-                    <p class="text-xs text-slate-500">Her soruda tur kaydedip sıfırlanır</p>
+                    <p class="text-xs text-slate-500">${testActiveIdx !== null ? 'Tur Kaydet veya Boş Geç deyince yeni soruya dönersin' : 'Her soruda tur kaydedip sıfırlanır'}</p>
                   </div>
                 </div>
 
@@ -4358,25 +4504,30 @@
                   <button type="button" id="btn-test-next-q"
                     class="px-7 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-base font-extrabold min-h-[52px] flex items-center gap-2 shadow-md">
                     <i data-lucide="skip-forward" class="w-5 h-5"></i>
-                    <span>Sonraki Soru (Tur Kaydet)</span>
+                    <span>${testActiveIdx !== null ? 'Soruyu Güncelle' : 'Sonraki Soru (Tur Kaydet)'}</span>
+                  </button>
+                  <button type="button" id="btn-test-skip-q"
+                    class="px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold min-h-[48px] flex items-center gap-2 shadow-sm">
+                    <i data-lucide="corner-up-right" class="w-4 h-4"></i>
+                    <span>Boş Geç</span>
                   </button>
                   <button type="button" id="btn-test-finish-open"
                     class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold min-h-[48px] flex items-center gap-2 shadow-sm">
                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                    <span>Testi Bitir ve Kaydet</span>
+                    <span>Testi Bitir</span>
                   </button>
                   <button type="button" id="btn-test-reset"
                     class="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold min-h-[48px]">
                     Sıfırla
                   </button>
                 </div>
-                <p class="text-center text-[11px] text-slate-500">İpucu: Klavyeden <strong>Space (Boşluk)</strong> tuşuna basarak da hızlıca sonraki soruya geçebilirsin.</p>
+                <p class="text-center text-[11px] text-slate-500">İpucu: <strong>Space</strong> ile sonraki soruya geçebilir, <strong>B</strong> tuşuyla boş bırakabilir, aşağıdaki kartlara tıklayarak eski soruya dönebilirsin.</p>
                 ${testFinishPanelOpen ? `
-                  <div class="bg-white p-5 rounded-2xl border-2 border-indigo-200 shadow-md space-y-4">
+                  <div id="test-finish-panel" class="bg-white p-5 rounded-2xl border-2 border-indigo-200 shadow-md space-y-4">
                     <div class="flex items-center justify-between gap-2">
                       <div>
                         <h3 class="text-base font-extrabold text-slate-900">Test Sonu Kaydı &amp; Uzun Soru Notu</h3>
-                        <p class="text-xs text-slate-500">Toplam Süre: <strong>${formatMsToHMS(totalTestMs)}</strong> • Kaydedilen Tur: <strong>${tt.laps.length}</strong> • 2+ dk Uzun Soru: <strong class="text-rose-600">${slowTestLaps.length}</strong></p>
+                        <p class="text-xs text-slate-500">Toplam Süre: <strong>${formatMsToHMS(totalTestMs)}</strong> • Kaydedilen Tur: <strong>${tt.laps.length}</strong> • Boş: <strong class="text-amber-700">${skippedTestLaps.length}</strong> • 2+ dk Uzun Soru: <strong class="text-rose-600">${slowTestLaps.length}</strong></p>
                       </div>
                       <button type="button" id="btn-test-finish-cancel" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Kapat</button>
                     </div>
@@ -4395,7 +4546,7 @@
                       </div>
                       <div>
                         <label class="block text-xs font-semibold text-amber-700 mb-1">Boş</label>
-                        <input id="test-finish-blank" type="number" min="0" max="200" placeholder="B" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm font-bold" />
+                        <input id="test-finish-blank" type="number" min="0" max="200" value="${skippedTestLaps.length > 0 ? skippedTestLaps.length : ''}" placeholder="B" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm font-bold" />
                       </div>
                     </div>
                     <div>
@@ -4412,15 +4563,25 @@
                   <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <h3 class="text-sm font-bold text-slate-900">Test Soru Süreleri (${tt.laps.length} Soru)</h3>
-                      ${slowTestLaps.length > 0 ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">${slowTestLaps.length} soru 2+ dk sürdü</span>` : ''}
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        ${skippedTestLaps.length > 0 ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">${skippedTestLaps.length} boş</span>` : ''}
+                        ${slowTestLaps.length > 0 ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">${slowTestLaps.length} soru 2+ dk sürdü</span>` : ''}
+                      </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-56 overflow-y-auto">
-                      ${tt.laps.map((l, idx) => `
-                        <div class="p-2.5 rounded-xl border text-center ${getLapColorClass(l.ms, tt.laps)}">
-                          <span class="text-[10px] font-bold block opacity-75">${idx + 1}. Soru</span>
-                          <span class="text-xs font-extrabold font-mono">${formatMsToMS(l.ms)}</span>
-                        </div>
-                      `).join('')}
+                      ${tt.laps.map((l, idx) => {
+                        const isCurrentReturn = testActiveIdx === idx;
+                        const cardCls = l.skipped
+                          ? 'border-dashed border-amber-400 bg-amber-50 text-amber-900'
+                          : getLapColorClass(l.ms, tt.laps);
+                        return `
+                          <button type="button" data-test-return-lap="${idx}" title="Bu soruya geri dön"
+                            class="p-2.5 rounded-xl border text-center transition-all hover:scale-[1.02] cursor-pointer ${cardCls} ${isCurrentReturn ? 'ring-2 ring-teal-500 ring-offset-1' : ''}">
+                            <span class="text-[10px] font-bold block opacity-80">${idx + 1}. Soru ${l.skipped ? '<span class="ml-0.5 px-1 rounded bg-amber-200/80 text-amber-950 font-extrabold">Boş</span>' : ''}</span>
+                            <span class="text-xs font-extrabold font-mono">${formatMsToMS(l.ms)}</span>
+                          </button>
+                        `;
+                      }).join('')}
                     </div>
                   </div>
                 ` : ''}
@@ -4435,11 +4596,6 @@
       return (() => {
             const allSubs = getUniqueSubjects();
             const logs = (state.testLogs || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            const filteredLogs = testLogSubjectFilter === 'all' ? logs : logs.filter(l => l.subjectId === testLogSubjectFilter);
-            const totalQs = filteredLogs.reduce((s, l) => s + Number(l.questionCount || 0), 0);
-            const totalMs = filteredLogs.reduce((s, l) => s + Number(l.totalMs || 0), 0);
-            const totalSlow = filteredLogs.reduce((s, l) => s + Number(l.slowCount || 0), 0);
-            const overallAvgQ = totalQs > 0 ? (totalMs / totalQs) : 0;
             const bySub = {};
             logs.forEach(l => {
               if (!bySub[l.subjectId]) bySub[l.subjectId] = { count: 0, qs: 0, ms: 0, slow: 0 };
@@ -4448,17 +4604,73 @@
               bySub[l.subjectId].ms += Number(l.totalMs || 0);
               bySub[l.subjectId].slow += Number(l.slowCount || 0);
             });
+            const subjectFilteredLogs = testLogSubjectFilter === 'all' ? logs : logs.filter(l => l.subjectId === testLogSubjectFilter);
+            const topicCounts = {};
+            if (testLogSubjectFilter !== 'all') {
+              subjectFilteredLogs.forEach(l => {
+                const key = (l.topicNote || '').trim() || 'Genel Test';
+                topicCounts[key] = (topicCounts[key] || 0) + 1;
+              });
+            }
+            const topicKeys = Object.keys(topicCounts);
+            const filteredLogs = (testLogSubjectFilter !== 'all' && testLogTopicFilter !== 'all')
+              ? subjectFilteredLogs.filter(l => ((l.topicNote || '').trim() || 'Genel Test') === testLogTopicFilter)
+              : subjectFilteredLogs;
+
+            const totalQs = filteredLogs.reduce((s, l) => s + Number(l.questionCount || 0), 0);
+            const totalMs = filteredLogs.reduce((s, l) => s + Number(l.totalMs || 0), 0);
+            const totalSlow = filteredLogs.reduce((s, l) => s + Number(l.slowCount || 0), 0);
+            const overallAvgQ = totalQs > 0 ? (totalMs / totalQs) : 0;
+
             return `
               <div class="space-y-5">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 class="text-lg font-extrabold text-slate-900">Testlerim &amp; Süre Analizi</h2>
-                    <p class="text-xs text-slate-500">Test Kronometresi ile çözdüğün testlerin soru başı ortalama süreleri ve uzun soru notların</p>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 class="text-lg font-extrabold text-slate-900">Testlerim &amp; Süre Analizi</h2>
+                      <p class="text-xs text-slate-500">Test Kronometresi ile çözdüğün testler ders ve konu bazında burada kategorize edilir</p>
+                    </div>
+                    <button type="button" id="btn-tests-go-timer"
+                      class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 min-h-[38px] shadow-sm">
+                      <i data-lucide="timer" class="w-4 h-4"></i>
+                      <span>Test Kronometresine Git</span>
+                    </button>
                   </div>
-                  <select id="test-logs-subject-filter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white min-h-[40px]">
-                    <option value="all" ${testLogSubjectFilter === 'all' ? 'selected' : ''}>Tüm Dersler</option>
-                    ${allSubs.map(sub => `<option value="${sub.id}" ${testLogSubjectFilter === sub.id ? 'selected' : ''}>${escapeHtml(formatCleanSubjectLabel(sub))}</option>`).join('')}
-                  </select>
+
+                  ${logs.length > 0 ? `
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                      <button type="button" data-test-cat-sub="all"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${testLogSubjectFilter === 'all' ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                        Tümü (${logs.length})
+                      </button>
+                      ${Object.entries(bySub).map(([sId, agg]) => {
+                        const subObj = allSubs.find(x => x.id === sId) || getSubject(sId);
+                        const isActive = testLogSubjectFilter === sId;
+                        return `
+                          <button type="button" data-test-cat-sub="${sId}"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${isActive ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-teal-50 hover:border-teal-200'}">
+                            ${escapeHtml(subObj ? formatCleanSubjectLabel(subObj) : sId)} (${agg.count})
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
+
+                  ${testLogSubjectFilter !== 'all' && topicKeys.length > 1 ? `
+                    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                      <span class="text-[11px] font-bold text-slate-400 mr-1">Konu:</span>
+                      <button type="button" data-test-cat-topic="all"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${testLogTopicFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                        Tüm Konular (${subjectFilteredLogs.length})
+                      </button>
+                      ${topicKeys.map(tk => `
+                        <button type="button" data-test-cat-topic="${escapeHtml(tk)}"
+                          class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${testLogTopicFilter === tk ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-indigo-50'}">
+                          ${escapeHtml(tk)} (${topicCounts[tk]})
+                        </button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -4488,7 +4700,7 @@
                         const subObj = allSubs.find(x => x.id === sId) || getSubject(sId);
                         const avgS = agg.qs > 0 ? (agg.ms / agg.qs) : 0;
                         return `
-                          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                          <button type="button" data-test-cat-sub="${sId}" class="text-left p-3 rounded-xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200 hover:border-teal-300 flex items-center justify-between gap-2 transition-colors">
                             <div class="min-w-0">
                               <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(subObj ? formatCleanSubjectLabel(subObj) : sId)}</p>
                               <p class="text-[11px] text-slate-500">${agg.count} test • ${agg.qs} soru</p>
@@ -4497,7 +4709,7 @@
                               <span class="text-xs font-extrabold text-teal-700 block">${avgS > 0 ? formatMsToMS(avgS) : '-'}/soru</span>
                               ${agg.slow > 0 ? `<span class="text-[10px] font-bold text-rose-600">${agg.slow} uzun soru</span>` : ''}
                             </div>
-                          </div>
+                          </button>
                         `;
                       }).join('')}
                     </div>
@@ -4507,40 +4719,117 @@
                 <div class="space-y-3">
                   ${filteredLogs.length === 0 ? `
                     <div class="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">
-                      Henüz kaydedilmiş test yok. <strong>Test Kronometresi</strong> sekmesinden bir test çözdükten sonra <strong>"Testi Bitir ve Kaydet"</strong> butonuna basarak buraya kaydedebilirsin.
+                      ${logs.length === 0
+                        ? 'Henüz kaydedilmiş test yok. <strong>Test Kronometresi</strong> sekmesinden bir test çözdükten sonra <strong>"Testi Bitir ve Kaydet"</strong> butonuna basarak buraya kaydedebilirsin.'
+                        : 'Bu kategori filtresinde henüz test kaydı yok.'}
                     </div>
                   ` : filteredLogs.map(log => {
                     const subObj = allSubs.find(x => x.id === log.subjectId) || getSubject(log.subjectId);
                     const avgQ = log.questionCount > 0 ? (log.totalMs / log.questionCount) : 0;
+                    const isEditing = editingTestLogId === log.id;
+                    const isExpanded = expandedTestLogIds.has(log.id);
+                    const lapsArr = Array.isArray(log.laps) ? log.laps : [];
+                    const editSubObj = isEditing ? (allSubs.find(x => x.id === log.subjectId) || getSubject(log.subjectId)) : null;
+                    const editTopics = editSubObj ? getAllTopics(editSubObj) : [];
+
                     return `
-                      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-                        <div class="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                              <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(subObj ? formatCleanSubjectLabel(subObj) : log.subjectId)}</span>
-                              <span class="text-xs text-slate-500 font-semibold">${escapeHtml(log.date || '')}</span>
-                              ${log.slowCount > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700">${log.slowCount} uzun soru (2+ dk)</span>` : ''}
+                      <div class="bg-white p-4 sm:p-5 rounded-2xl border ${isEditing ? 'border-indigo-300 ring-2 ring-indigo-100' : 'border-slate-200'} shadow-sm space-y-2.5">
+                        ${isEditing ? `
+                          <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                              <h4 class="text-sm font-extrabold text-indigo-900">Test Kaydını Düzenle</h4>
+                              <button type="button" data-cancel-test-log class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">İptal</button>
                             </div>
-                            <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(log.topicNote || 'Genel Test')}</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Ders</label>
+                                <select id="edit-test-subject-${log.id}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                                  ${allSubs.map(sub => `<option value="${sub.id}" ${log.subjectId === sub.id ? 'selected' : ''}>${escapeHtml(formatCleanSubjectLabel(sub))}</option>`).join('')}
+                                </select>
+                              </div>
+                              <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Konu / Test Adı</label>
+                                <input id="edit-test-topic-${log.id}" list="edit-test-topics-list-${log.id}" type="text" value="${escapeHtml(log.topicNote || '')}" placeholder="Konu seç veya yaz"
+                                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+                                <datalist id="edit-test-topics-list-${log.id}">
+                                  ${editTopics.map(t => `<option value="${escapeHtml(t.name)}"></option>`).join('')}
+                                </datalist>
+                              </div>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                              <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Soru Sayısı</label>
+                                <input id="edit-test-qcount-${log.id}" type="number" min="1" max="200" value="${Number(log.questionCount || 0)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+                              </div>
+                              <div>
+                                <label class="block text-[11px] font-bold text-emerald-700 mb-1">Doğru</label>
+                                <input id="edit-test-correct-${log.id}" type="number" min="0" max="200" value="${(log.correct !== null && log.correct !== undefined) ? log.correct : ''}" placeholder="D" class="w-full px-3 py-2 rounded-xl border border-emerald-300 text-xs font-bold" />
+                              </div>
+                              <div>
+                                <label class="block text-[11px] font-bold text-rose-700 mb-1">Yanlış</label>
+                                <input id="edit-test-wrong-${log.id}" type="number" min="0" max="200" value="${Number(log.wrong || 0)}" class="w-full px-3 py-2 rounded-xl border border-rose-300 text-xs font-bold" />
+                              </div>
+                              <div>
+                                <label class="block text-[11px] font-bold text-amber-700 mb-1">Boş</label>
+                                <input id="edit-test-blank-${log.id}" type="number" min="0" max="200" value="${Number(log.blank || 0)}" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs font-bold" />
+                              </div>
+                            </div>
+                            <div>
+                              <label class="block text-[11px] font-bold text-slate-700 mb-1">Uzun / Zorlayan Sorular Notu</label>
+                              <textarea id="edit-test-note-${log.id}" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${escapeHtml(log.longNote || '')}</textarea>
+                            </div>
+                            <div class="flex justify-end gap-2">
+                              <button type="button" data-save-test-log="${log.id}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Değişiklikleri Kaydet</button>
+                            </div>
                           </div>
-                          <div class="flex items-center gap-2">
-                            <span class="text-xs font-extrabold font-mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">${formatMsToHMS(log.totalMs || 0)}</span>
-                            <button type="button" data-delete-test-log="${log.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Test kaydını sil">
-                              <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
+                        ` : `
+                          <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(subObj ? formatCleanSubjectLabel(subObj) : log.subjectId)}</span>
+                                <span class="text-xs text-slate-500 font-semibold">${escapeHtml(log.date || '')}</span>
+                                ${log.slowCount > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700">${log.slowCount} uzun soru (2+ dk)</span>` : ''}
+                              </div>
+                              <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(log.topicNote || 'Genel Test')}</h4>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                              <span class="text-xs font-extrabold font-mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">${formatMsToHMS(log.totalMs || 0)}</span>
+                              <button type="button" data-edit-test-log="${log.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50" title="Testi düzenle">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                              </button>
+                              <button type="button" data-delete-test-log="${log.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Test kaydını sil">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                          <span><strong>${log.questionCount || 0}</strong> soru</span>
-                          <span>Ort: <strong class="text-indigo-700">${avgQ > 0 ? formatMsToMS(avgQ) : '-'}</strong>/soru</span>
-                          ${(log.correct !== null && log.correct !== undefined && log.correct !== '') ? `<span class="font-bold text-emerald-700">${log.correct}D ${log.wrong || 0}Y ${log.blank || 0}B</span>` : ''}
-                        </div>
-                        ${log.longNote ? `
-                          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950">
-                            <strong class="block text-[11px] uppercase text-amber-800 mb-0.5">Uzun / Zorlayan Sorular Notu:</strong>
-                            ${escapeHtml(log.longNote)}
+                          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                            <span><strong>${log.questionCount || 0}</strong> soru</span>
+                            <span>Ort: <strong class="text-indigo-700">${avgQ > 0 ? formatMsToMS(avgQ) : '-'}</strong>/soru</span>
+                            ${(log.correct !== null && log.correct !== undefined && log.correct !== '') ? `<span class="font-bold text-emerald-700">${log.correct}D ${log.wrong || 0}Y ${log.blank || 0}B</span>` : ''}
+                            ${lapsArr.length > 0 ? `
+                              <button type="button" data-toggle-test-laps="${log.id}" class="ml-auto px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                                <i data-lucide="${isExpanded ? 'chevron-up' : 'clock'}" class="w-3.5 h-3.5"></i>
+                                <span>${isExpanded ? 'Soru Sürelerini Gizle' : `Soru Sürelerini Gör (${lapsArr.length})`}</span>
+                              </button>
+                            ` : ''}
                           </div>
-                        ` : ''}
+                          ${isExpanded && lapsArr.length > 0 ? `
+                            <div class="pt-2 border-t border-slate-100 grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-1.5">
+                              ${lapsArr.map((l, idx) => `
+                                <div class="p-2 rounded-lg border text-center ${l.skipped ? 'border-dashed border-amber-400 bg-amber-50 text-amber-900' : getLapColorClass(l.ms, lapsArr)}">
+                                  <span class="text-[10px] font-bold block opacity-75">${idx + 1}. ${l.skipped ? 'Boş' : 'Soru'}</span>
+                                  <span class="text-[11px] font-extrabold font-mono">${formatMsToMS(l.ms)}</span>
+                                </div>
+                              `).join('')}
+                            </div>
+                          ` : ''}
+                          ${log.longNote ? `
+                            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950">
+                              <strong class="block text-[11px] uppercase text-amber-800 mb-0.5">Uzun / Zorlayan Sorular Notu:</strong>
+                              ${escapeHtml(log.longNote)}
+                            </div>
+                          ` : ''}
+                        `}
                       </div>
                     `;
                   }).join('')}
@@ -5375,7 +5664,53 @@
 
           const recs = getRecommendedWeakTopics();
           const combinedQueue = [];
+          const queuedKeys = new Set();
           let skippedPrevCount = 0;
+          let prereqInjectedCount = 0;
+          const prereqExamples = [];
+
+          // Track topics already in grid with their day index
+          const scheduledTopicDay = {};
+          Object.entries(grid).forEach(([k, c]) => {
+            if (c && c.text) {
+              const [sId, dStr] = k.split('__');
+              const dIdx = Number(dStr);
+              const cleanName = c.text.replace(/ \((14 Gün Tekrarı|2\. Tekrar)\)$/, '');
+              const tKey = `${sId}::${cleanName}`;
+              if (scheduledTopicDay[tKey] === undefined || dIdx < scheduledTopicDay[tKey]) {
+                scheduledTopicDay[tKey] = dIdx;
+              }
+            }
+          });
+
+          function enqueueWithPrereqs(targetQueue, item) {
+            const rawName = item.rawTopic || item.topic.replace(/ \((14 Gün Tekrarı|2\. Tekrar)\)$/, '');
+            const missing = getMissingPrerequisites(item.subjectId, rawName);
+            missing.forEach(pName => {
+              const pKey = `${item.subjectId}::${pName}`;
+              if (!existingTopics.has(pName) && !queuedKeys.has(pKey) && scheduledTopicDay[pKey] === undefined) {
+                queuedKeys.add(pKey);
+                targetQueue.push({
+                  subjectId: item.subjectId,
+                  topic: pName,
+                  rawTopic: pName,
+                  kind: 'konu',
+                  isPractice: false,
+                  isSpacedRepeat: false,
+                  isPrereqInjected: true
+                });
+                prereqInjectedCount++;
+                const ex = `${pName.split(' (')[0]} → ${rawName.split(' (')[0]}`;
+                if (prereqExamples.length < 3 && !prereqExamples.includes(ex)) prereqExamples.push(ex);
+              }
+            });
+            const selfKey = `${item.subjectId}::${item.topic}`;
+            if (!queuedKeys.has(selfKey)) {
+              queuedKeys.add(selfKey);
+              targetQueue.push({ ...item, rawTopic: rawName });
+            }
+          }
+
           recs.forEach(r => {
             const rawName = r.rawTopic || r.topic;
             if (prevWeekTopics.has(rawName) && !r.isStuck && !r.isReview) {
@@ -5383,9 +5718,9 @@
               return;
             }
             const qKind = r.isPractice ? 'soru' : (r.isSpacedRepeat || r.isReview || r.isStuck ? 'tekrar' : 'konu');
-            combinedQueue.push({ subjectId: r.subjectId, topic: r.topic, kind: qKind, isPractice: r.isPractice, isSpacedRepeat: r.isSpacedRepeat });
+            enqueueWithPrereqs(combinedQueue, { subjectId: r.subjectId, topic: r.topic, rawTopic: rawName, kind: qKind, isPractice: r.isPractice, isSpacedRepeat: r.isSpacedRepeat });
             if (r.isStuck) {
-              combinedQueue.push({ subjectId: r.subjectId, topic: `${rawName} (2. Tekrar)`, kind: 'soru', isPractice: false, isSpacedRepeat: false });
+              enqueueWithPrereqs(combinedQueue, { subjectId: r.subjectId, topic: `${rawName} (2. Tekrar)`, rawTopic: rawName, kind: 'soru', isPractice: false, isSpacedRepeat: false });
             }
           });
 
@@ -5429,13 +5764,46 @@
             }
           }
 
-          // Pass 1: Dengeli yerleştirme (günde max 2 ağır ders)
+          const queuedTopicSet = new Set(combinedQueue.map(q => `${q.subjectId}::${q.rawTopic || q.topic}`));
+          function getPrereqConstraint(subjectId, rawTopic) {
+            const missing = getMissingPrerequisites(subjectId, rawTopic);
+            const allDirect = getTopicPrerequisites(subjectId, rawTopic);
+            let minDay = 0;
+            for (const pName of missing) {
+              const pDay = scheduledTopicDay[`${subjectId}::${pName}`];
+              if (pDay === undefined) {
+                return { blocked: true, minDay: 99 };
+              }
+              if (pDay + 1 > minDay) minDay = pDay + 1;
+            }
+            // Tamamlanma durumuna bakmaksızın, aynı haftada/kuyrukta yer alan tüm ön koşullar da mutlaka daha önceki bir güne gelsin
+            for (const pName of allDirect) {
+              const pKey = `${subjectId}::${pName}`;
+              const pDay = scheduledTopicDay[pKey];
+              if (pDay === undefined && queuedTopicSet.has(pKey)) {
+                return { blocked: true, minDay: 99 };
+              }
+              if (pDay !== undefined && pDay + 1 > minDay) {
+                minDay = pDay + 1;
+              }
+            }
+            return { blocked: false, minDay };
+          }
+
+          // Pass 1: Dengeli yerleştirme (günde max 2 ağır ders + ön koşul gün sırası)
           const leftoverQueue = [];
           for (const item of combinedQueue) {
             if (existingTopics.has(item.topic)) continue;
+            const rawName = item.rawTopic || item.topic;
+            const pCheck = getPrereqConstraint(item.subjectId, rawName);
+            if (pCheck.blocked) {
+              leftoverQueue.push(item);
+              continue;
+            }
             const mins = estimateTopicMinutes(item.subjectId, item.topic);
             const isHeavy = heavySubIds.has(item.subjectId);
-            const sortedDays = activeDays.slice().sort((a, b) => {
+            const eligibleDays = activeDays.filter(d => d >= pCheck.minDay);
+            const sortedDays = eligibleDays.slice().sort((a, b) => {
               if (isHeavy && dayHeavyCount[a] !== dayHeavyCount[b]) return dayHeavyCount[a] - dayHeavyCount[b];
               return dayMinutes[a] - dayMinutes[b];
             });
@@ -5452,6 +5820,7 @@
                   markTopicAsStudying(item.subjectId, item.topic);
                 }
                 existingTopics.add(item.topic);
+                scheduledTopicDay[`${item.subjectId}::${rawName}`] = dIdx;
                 dayMinutes[dIdx] += mins;
                 if (isHeavy) dayHeavyCount[dIdx] += 1;
                 added++;
@@ -5470,24 +5839,30 @@
             const fresh = getAllTopics(sub).filter(t => {
               const st = getTopicMeta(sub.id, t.name).status;
               return (st === 'none' || st === 'studying') && !existingTopics.has(t.name) && !prevWeekTopics.has(t.name);
-            }).slice(0, 4).map(t => ({ subjectId: sub.id, topic: t.name, kind: 'konu', isPractice: false, isSpacedRepeat: false }));
+            }).slice(0, 4).map(t => ({ subjectId: sub.id, topic: t.name, rawTopic: t.name, kind: 'konu', isPractice: false, isSpacedRepeat: false }));
             if (fresh.length > 0) freshBuckets.push(fresh);
           });
-          const freshQueue = [];
+          const freshQueueRaw = [];
           let fRound = 0, fMore = true;
           while (fMore) {
             fMore = false;
             freshBuckets.forEach(b => {
-              if (fRound < b.length) { freshQueue.push(b[fRound]); fMore = true; }
+              if (fRound < b.length) { freshQueueRaw.push(b[fRound]); fMore = true; }
             });
             fRound++;
           }
+          const freshQueue = [];
+          freshQueueRaw.forEach(fi => enqueueWithPrereqs(freshQueue, fi));
 
           for (const item of [...leftoverQueue, ...freshQueue]) {
             if (existingTopics.has(item.topic)) continue;
+            const rawName = item.rawTopic || item.topic;
+            const pCheck = getPrereqConstraint(item.subjectId, rawName);
+            if (pCheck.blocked) continue;
             const mins = estimateTopicMinutes(item.subjectId, item.topic);
-            const sortedDays = activeDays.slice().sort((a, b) => dayMinutes[a] - dayMinutes[b]);
-            if (sortedDays.length === 0 || dayMinutes[sortedDays[0]] >= targetMins - 15) break;
+            const eligibleDays = activeDays.filter(d => d >= pCheck.minDay);
+            const sortedDays = eligibleDays.slice().sort((a, b) => dayMinutes[a] - dayMinutes[b]);
+            if (sortedDays.length === 0 || dayMinutes[sortedDays[0]] >= targetMins - 15) continue;
             for (const dIdx of sortedDays) {
               if (dayMinutes[dIdx] >= targetMins - 15) continue;
               if (dayMinutes[dIdx] + mins > targetMins + 45) continue;
@@ -5499,6 +5874,7 @@
                   markTopicAsStudying(item.subjectId, item.topic);
                 }
                 existingTopics.add(item.topic);
+                scheduledTopicDay[`${item.subjectId}::${rawName}`] = dIdx;
                 dayMinutes[dIdx] += mins;
                 added++;
                 if (item.isPractice) addedPractice++;
@@ -5514,6 +5890,7 @@
           if (addedSpaced > 0) bullets.push(`14+ gündür tekrar edilmeyen ${addedSpaced} tamamlanmış konu unutmaman için programa geri alındı.`);
           if (skippedPrevCount > 0) bullets.push(`Önceki haftada yer alan ${skippedPrevCount} konu tekrar edilmemesi için bu haftaya yığılmadı.`);
           if (lightenedMode) bullets.push(`Geçen haftaki tamamlanma oranı %${Math.round(prevCompletionRate * 100)} olduğu için yeni konular hafifletilip günlük ${Number(state.dailyTargetHours || 9)} saat hedefine göre dengelendi.`);
+          if (prereqInjectedCount > 0) bullets.push(`Ön koşul zinciri korundu: ${prereqInjectedCount} temel konu bağlantılı konularından önce yerleştirildi (${prereqExamples.slice(0, 2).join(', ')}).`);
           bullets.push('Ağır sayısal/fen dersleri aynı güne en fazla 2 blok gelecek şekilde dengelendi.');
           state.plannerAiSummary = { weekKey, createdAt: Date.now(), bullets };
 
@@ -6012,13 +6389,37 @@
           renderApp();
           return;
         }
-        if (e.target.closest('#btn-exam-next-q')) {
+        if (e.target.closest('#btn-exam-next-q') || e.target.closest('#btn-exam-skip-q')) {
+          const isSkip = Boolean(e.target.closest('#btn-exam-skip-q'));
           const et = state.examTimer;
           if (!et) return;
+          if (!Array.isArray(et.laps)) et.laps = [];
           const now = Date.now();
           const qMs = et.qAccumulatedMs + (et.running ? (now - et.qStartedAt) : 0);
-          et.laps.push({ ms: qMs });
+          if (et.activeLapIndex !== null && et.activeLapIndex !== undefined && et.laps[et.activeLapIndex]) {
+            et.laps[et.activeLapIndex] = { ms: qMs, skipped: isSkip };
+            et.activeLapIndex = null;
+          } else {
+            et.laps.push({ ms: qMs, skipped: isSkip });
+          }
           et.qAccumulatedMs = 0;
+          et.qStartedAt = now;
+          saveState();
+          renderApp();
+          return;
+        }
+        const examReturnBtn = e.target.closest('[data-exam-return-lap]');
+        if (examReturnBtn) {
+          const idx = Number(examReturnBtn.dataset.examReturnLap);
+          const et = state.examTimer;
+          if (!et || !et.laps || !et.laps[idx]) return;
+          const now = Date.now();
+          if (et.activeLapIndex !== null && et.activeLapIndex !== undefined && et.laps[et.activeLapIndex]) {
+            const curQMs = et.qAccumulatedMs + (et.running ? (now - et.qStartedAt) : 0);
+            et.laps[et.activeLapIndex] = { ms: curQMs, skipped: Boolean(et.laps[et.activeLapIndex].skipped) };
+          }
+          et.activeLapIndex = idx;
+          et.qAccumulatedMs = Number(et.laps[idx].ms || 0);
           et.qStartedAt = now;
           saveState();
           renderApp();
@@ -6027,7 +6428,7 @@
         if (e.target.closest('#btn-exam-reset')) {
           lastAlertedExamLapIdx = -1;
           const preset = state.examTimer ? state.examTimer.targetMins : 165;
-          state.examTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], targetMins: preset, laps: [] };
+          state.examTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], targetMins: preset, laps: [], activeLapIndex: null };
           saveState();
           renderApp();
           return;
@@ -6060,13 +6461,37 @@
           renderApp();
           return;
         }
-        if (e.target.closest('#btn-test-next-q')) {
+        if (e.target.closest('#btn-test-next-q') || e.target.closest('#btn-test-skip-q')) {
+          const isSkip = Boolean(e.target.closest('#btn-test-skip-q'));
           const tt = state.testTimer;
           if (!tt) return;
+          if (!Array.isArray(tt.laps)) tt.laps = [];
           const now = Date.now();
           const qMs = tt.qAccumulatedMs + (tt.running ? (now - tt.qStartedAt) : 0);
-          tt.laps.push({ ms: qMs });
+          if (tt.activeLapIndex !== null && tt.activeLapIndex !== undefined && tt.laps[tt.activeLapIndex]) {
+            tt.laps[tt.activeLapIndex] = { ms: qMs, skipped: isSkip };
+            tt.activeLapIndex = null;
+          } else {
+            tt.laps.push({ ms: qMs, skipped: isSkip });
+          }
           tt.qAccumulatedMs = 0;
+          tt.qStartedAt = now;
+          saveState();
+          renderApp();
+          return;
+        }
+        const testReturnBtn = e.target.closest('[data-test-return-lap]');
+        if (testReturnBtn) {
+          const idx = Number(testReturnBtn.dataset.testReturnLap);
+          const tt = state.testTimer;
+          if (!tt || !tt.laps || !tt.laps[idx]) return;
+          const now = Date.now();
+          if (tt.activeLapIndex !== null && tt.activeLapIndex !== undefined && tt.laps[tt.activeLapIndex]) {
+            const curQMs = tt.qAccumulatedMs + (tt.running ? (now - tt.qStartedAt) : 0);
+            tt.laps[tt.activeLapIndex] = { ms: curQMs, skipped: Boolean(tt.laps[tt.activeLapIndex].skipped) };
+          }
+          tt.activeLapIndex = idx;
+          tt.qAccumulatedMs = Number(tt.laps[idx].ms || 0);
           tt.qStartedAt = now;
           saveState();
           renderApp();
@@ -6076,7 +6501,7 @@
           lastAlertedTestLapIdx = -1;
           const prevSub = state.testTimer ? state.testTimer.subjectId : 'tyt-turkce';
           const prevNote = state.testTimer ? state.testTimer.topicNote : '';
-          state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: prevSub, topicNote: prevNote, laps: [] };
+          state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: prevSub, topicNote: prevNote, laps: [], activeLapIndex: null };
           testFinishPanelOpen = false;
           saveState();
           renderApp();
@@ -6085,6 +6510,11 @@
         if (e.target.closest('#btn-test-finish-open')) {
           testFinishPanelOpen = !testFinishPanelOpen;
           renderApp();
+          if (testFinishPanelOpen) {
+            setTimeout(() => {
+              document.getElementById('test-finish-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 30);
+          }
           return;
         }
         if (e.target.closest('#btn-test-finish-cancel')) {
@@ -6094,13 +6524,13 @@
         }
         if (e.target.closest('#btn-test-finish-save')) {
           const tt = state.testTimer || { subjectId: 'tyt-turkce', topicNote: '', laps: [] };
-          const qCount = Math.max(1, Number(document.getElementById('test-finish-qcount')?.value || tt.laps.length || 20));
+          const lapsCopy = Array.isArray(tt.laps) ? tt.laps.slice() : [];
+          const qCount = Math.max(1, Number(document.getElementById('test-finish-qcount')?.value || lapsCopy.length || 20));
           const cVal = document.getElementById('test-finish-correct')?.value;
           const wVal = document.getElementById('test-finish-wrong')?.value;
           const bVal = document.getElementById('test-finish-blank')?.value;
           const longNote = (document.getElementById('test-finish-long-note')?.value || '').trim();
           const totalMs = getTestMainElapsedMs();
-          const lapsCopy = (tt.laps || []).slice();
           const slowCount = lapsCopy.filter(l => l.ms >= 120000).length;
           if (!Array.isArray(state.testLogs)) state.testLogs = [];
           state.testLogs.push({
@@ -6114,24 +6544,101 @@
             laps: lapsCopy,
             questionCount: qCount,
             slowCount,
-            correct: cVal === '' ? null : Number(cVal),
-            wrong: wVal === '' ? 0 : Number(wVal),
-            blank: bVal === '' ? 0 : Number(bVal),
+            correct: (cVal === undefined || cVal === '') ? null : Number(cVal),
+            wrong: (wVal === undefined || wVal === '') ? 0 : Number(wVal),
+            blank: (bVal === undefined || bVal === '') ? 0 : Number(bVal),
             longNote
           });
           const prevSub = tt.subjectId || 'tyt-turkce';
-          state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: prevSub, topicNote: '', laps: [] };
+          state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: prevSub, topicNote: '', laps: [], activeLapIndex: null };
           testFinishPanelOpen = false;
+          testLogSubjectFilter = 'all';
+          testLogTopicFilter = 'all';
+          editingTestLogId = null;
           state.viewMode = 'tests';
           saveState();
           renderApp();
           showToast('Test ve uzun soru notun Testler kısmına kaydedildi!');
           return;
         }
+        const catSubBtn = e.target.closest('[data-test-cat-sub]');
+        if (catSubBtn) {
+          testLogSubjectFilter = catSubBtn.dataset.testCatSub || 'all';
+          testLogTopicFilter = 'all';
+          renderApp();
+          return;
+        }
+        const catTopicBtn = e.target.closest('[data-test-cat-topic]');
+        if (catTopicBtn) {
+          testLogTopicFilter = catTopicBtn.dataset.testCatTopic || 'all';
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-tests-go-timer')) {
+          state.viewMode = 'timer';
+          timerSubMode = 'test';
+          saveState();
+          renderApp();
+          return;
+        }
+        const editTestBtn = e.target.closest('[data-edit-test-log]');
+        if (editTestBtn) {
+          editingTestLogId = editTestBtn.dataset.editTestLog;
+          renderApp();
+          return;
+        }
+        if (e.target.closest('[data-cancel-test-log]')) {
+          editingTestLogId = null;
+          renderApp();
+          return;
+        }
+        const saveEditTestBtn = e.target.closest('[data-save-test-log]');
+        if (saveEditTestBtn) {
+          const logId = saveEditTestBtn.dataset.saveTestLog;
+          const idx = (state.testLogs || []).findIndex(l => l.id === logId);
+          if (idx !== -1) {
+            const subEl = document.getElementById(`edit-test-subject-${logId}`);
+            const topicEl = document.getElementById(`edit-test-topic-${logId}`);
+            const qEl = document.getElementById(`edit-test-qcount-${logId}`);
+            const cEl = document.getElementById(`edit-test-correct-${logId}`);
+            const wEl = document.getElementById(`edit-test-wrong-${logId}`);
+            const bEl = document.getElementById(`edit-test-blank-${logId}`);
+            const nEl = document.getElementById(`edit-test-note-${logId}`);
+            const cur = state.testLogs[idx];
+            state.testLogs[idx] = {
+              ...cur,
+              subjectId: subEl ? subEl.value : cur.subjectId,
+              topicNote: topicEl ? topicEl.value.trim() : cur.topicNote,
+              questionCount: Math.max(1, Number(qEl ? qEl.value : cur.questionCount || 1)),
+              correct: (cEl && cEl.value !== '') ? Number(cEl.value) : null,
+              wrong: wEl && wEl.value !== '' ? Number(wEl.value) : 0,
+              blank: bEl && bEl.value !== '' ? Number(bEl.value) : 0,
+              longNote: nEl ? nEl.value.trim() : cur.longNote
+            };
+            editingTestLogId = null;
+            saveState();
+            renderApp();
+            showToast('Test kaydı güncellendi.');
+          }
+          return;
+        }
+        const toggleLapsBtn = e.target.closest('[data-toggle-test-laps]');
+        if (toggleLapsBtn) {
+          const logId = toggleLapsBtn.dataset.toggleTestLaps;
+          if (expandedTestLogIds.has(logId)) {
+            expandedTestLogIds.delete(logId);
+          } else {
+            expandedTestLogIds.add(logId);
+          }
+          renderApp();
+          return;
+        }
         const delTestBtn = e.target.closest('[data-delete-test-log]');
         if (delTestBtn) {
           const logId = delTestBtn.dataset.deleteTestLog;
           state.testLogs = (state.testLogs || []).filter(l => l.id !== logId);
+          if (editingTestLogId === logId) editingTestLogId = null;
+          expandedTestLogIds.delete(logId);
           saveState();
           renderApp();
           showToast('Test kaydı silindi.');
@@ -6146,15 +6653,20 @@
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.code !== 'Space') return;
+        if (e.code !== 'Space' && e.code !== 'KeyB') return;
         if (state.viewMode !== 'timer' || (timerSubMode !== 'exam' && timerSubMode !== 'test')) return;
         const active = document.activeElement;
         const tag = active ? active.tagName : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) return;
         if (document.querySelector('#planner-cell-modal:not(.hidden), #genel-exam-modal:not(.hidden), #end-day-modal:not(.hidden), #track-modal:not(.hidden), #exam-modal:not(.hidden), #confirm-modal:not(.hidden), #data-modal:not(.hidden)')) return;
         e.preventDefault();
-        const targetBtn = document.getElementById(timerSubMode === 'exam' ? 'btn-exam-next-q' : 'btn-test-next-q');
-        if (targetBtn) targetBtn.click();
+        if (e.code === 'Space') {
+          const targetBtn = document.getElementById(timerSubMode === 'exam' ? 'btn-exam-next-q' : 'btn-test-next-q');
+          if (targetBtn) targetBtn.click();
+        } else if (e.code === 'KeyB') {
+          const skipBtn = document.getElementById(timerSubMode === 'exam' ? 'btn-exam-skip-q' : 'btn-test-skip-q');
+          if (skipBtn) skipBtn.click();
+        }
       });
 
       document.getElementById('app-content').addEventListener('change', (e) => {
@@ -6165,13 +6677,23 @@
           return;
         }
         if (e.target.id === 'test-timer-subject') {
-          if (!state.testTimer) state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: e.target.value, topicNote: '', laps: [] };
+          if (!state.testTimer) state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: e.target.value, topicNote: '', laps: [], activeLapIndex: null };
           state.testTimer.subjectId = e.target.value;
+          state.testTimer.topicNote = '';
           saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'test-timer-topic-select') {
+          if (!state.testTimer) state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: 'tyt-turkce', topicNote: '', laps: [], activeLapIndex: null };
+          state.testTimer.topicNote = e.target.value || '';
+          saveState();
+          renderApp();
           return;
         }
         if (e.target.id === 'test-logs-subject-filter') {
           testLogSubjectFilter = e.target.value || 'all';
+          testLogTopicFilter = 'all';
           renderApp();
           return;
         }
