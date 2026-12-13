@@ -1513,7 +1513,17 @@
         if (error) throw error;
         const row = Array.isArray(rows) ? rows[0] : rows;
         if (row && row.data && typeof row.data === 'object' && Object.keys(row.data).length > 0) {
-          state = { ...state, ...row.data, updatedAt: row.updated_at || new Date().toISOString() };
+          const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
+          const cloudTs = row.updated_at ? Date.parse(row.updated_at) : 0;
+          if (!showMsg && localTs > cloudTs + 2000) {
+            await pushToCloud(false);
+            return;
+          }
+          const merged = { ...state, ...row.data, updatedAt: row.updated_at || new Date().toISOString() };
+          if (merged.dailyTimer && merged.dailyTimer.running && merged.dailyTimer.date && merged.dailyTimer.date !== getLocalTodayIso()) {
+            merged.dailyTimer = { ...merged.dailyTimer, running: false, startedAt: 0 };
+          }
+          state = merged;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
           idbSet(state);
           const tm = document.getElementById('track-modal');
@@ -1664,6 +1674,7 @@
     }
 
     function saveState() {
+      state.updatedAt = new Date().toISOString();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
@@ -1768,6 +1779,28 @@
       const diff = d.getDate() - day + (day === 0 ? -6 : 1);
       d.setDate(diff);
       return toLocalIso(d);
+    }
+
+    function normalizePlannerWeekStart(dateStr) {
+      if (!dateStr) return getMondayOfWeek();
+      const d = new Date(dateStr + 'T12:00:00');
+      if (Number.isNaN(d.getTime())) return getMondayOfWeek();
+      const dow = d.getDay();
+      if (dow === 1) return dateStr;
+      // Pazar seçilmişse (ör. 13 Aralık -> 14 Aralık Pazartesi başlangıçlı hafta), bir sonraki Pazartesi'ye hizala; diğer günlerde o haftanın Pazartesi'sine çek
+      const mondayIso = dow === 0 ? (() => { const n = new Date(d); n.setDate(n.getDate() + 1); return toLocalIso(n); })() : getMondayOfWeek(dateStr);
+      if (state.plannerData && state.plannerData[dateStr] && !state.plannerData[mondayIso]) {
+        state.plannerData[mondayIso] = state.plannerData[dateStr];
+        delete state.plannerData[dateStr];
+      }
+      if (state.plannerOffDays && state.plannerOffDays[dateStr] !== undefined && state.plannerOffDays[mondayIso] === undefined) {
+        state.plannerOffDays[mondayIso] = state.plannerOffDays[dateStr];
+        delete state.plannerOffDays[dateStr];
+      }
+      if (state.plannerAiSummary && state.plannerAiSummary.weekKey === dateStr) {
+        state.plannerAiSummary.weekKey = mondayIso;
+      }
+      return mondayIso;
     }
 
     function formatTurkishRange(startIso) {
@@ -3529,7 +3562,7 @@
     }
 
     function exportPlannerAsPng() {
-      const startIso = state.plannerStartDate || getMondayOfWeek();
+      const startIso = normalizePlannerWeekStart(state.plannerStartDate);
       const weekGrid = state.plannerData[startIso] || {};
       const days = getWeekDayDates(startIso);
       const subjects = getPlannerSubjects();
@@ -3744,7 +3777,7 @@
     }
 
     function renderPlannerView() {
-      const startIso = state.plannerStartDate || getMondayOfWeek();
+      const startIso = normalizePlannerWeekStart(state.plannerStartDate);
       state.plannerStartDate = startIso;
       let plannerChanged = syncCarriedOverWeek(startIso);
       const syncDays = getWeekDayDates(startIso);
@@ -5993,7 +6026,7 @@
       // Planner date & Off Day change
       document.getElementById('app-content').addEventListener('change', (e) => {
         if (e.target.id === 'planner-start-date' && e.target.value) {
-          state.plannerStartDate = e.target.value;
+          state.plannerStartDate = getMondayOfWeek(e.target.value);
           saveState();
           renderApp();
           return;
