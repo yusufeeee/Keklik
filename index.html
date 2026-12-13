@@ -1782,25 +1782,33 @@
     }
 
     function normalizePlannerWeekStart(dateStr) {
+      // Tüm eski Pazar/hafta içi anahtarlarını da Pazartesi'ye hizala ki önceki/sonraki haftalardaki programlar kaybolmasın
+      if (state.plannerData && typeof state.plannerData === 'object') {
+        Object.keys(state.plannerData).forEach(k => {
+          const kd = new Date(k + 'T12:00:00');
+          if (Number.isNaN(kd.getTime())) return;
+          const kDow = kd.getDay();
+          if (kDow === 1) return;
+          const targetMon = kDow === 0 ? (() => { const n = new Date(kd); n.setDate(n.getDate() + 1); return toLocalIso(n); })() : getMondayOfWeek(k);
+          if (!state.plannerData[targetMon] || Object.keys(state.plannerData[targetMon]).length === 0) {
+            state.plannerData[targetMon] = state.plannerData[k];
+            delete state.plannerData[k];
+          }
+          if (state.plannerOffDays && state.plannerOffDays[k] !== undefined && state.plannerOffDays[targetMon] === undefined) {
+            state.plannerOffDays[targetMon] = state.plannerOffDays[k];
+            delete state.plannerOffDays[k];
+          }
+          if (state.plannerAiSummary && state.plannerAiSummary.weekKey === k) {
+            state.plannerAiSummary.weekKey = targetMon;
+          }
+        });
+      }
       if (!dateStr) return getMondayOfWeek();
       const d = new Date(dateStr + 'T12:00:00');
       if (Number.isNaN(d.getTime())) return getMondayOfWeek();
       const dow = d.getDay();
       if (dow === 1) return dateStr;
-      // Pazar seçilmişse (ör. 13 Aralık -> 14 Aralık Pazartesi başlangıçlı hafta), bir sonraki Pazartesi'ye hizala; diğer günlerde o haftanın Pazartesi'sine çek
-      const mondayIso = dow === 0 ? (() => { const n = new Date(d); n.setDate(n.getDate() + 1); return toLocalIso(n); })() : getMondayOfWeek(dateStr);
-      if (state.plannerData && state.plannerData[dateStr] && !state.plannerData[mondayIso]) {
-        state.plannerData[mondayIso] = state.plannerData[dateStr];
-        delete state.plannerData[dateStr];
-      }
-      if (state.plannerOffDays && state.plannerOffDays[dateStr] !== undefined && state.plannerOffDays[mondayIso] === undefined) {
-        state.plannerOffDays[mondayIso] = state.plannerOffDays[dateStr];
-        delete state.plannerOffDays[dateStr];
-      }
-      if (state.plannerAiSummary && state.plannerAiSummary.weekKey === dateStr) {
-        state.plannerAiSummary.weekKey = mondayIso;
-      }
-      return mondayIso;
+      return dow === 0 ? (() => { const n = new Date(d); n.setDate(n.getDate() + 1); return toLocalIso(n); })() : getMondayOfWeek(dateStr);
     }
 
     function formatTurkishRange(startIso) {
