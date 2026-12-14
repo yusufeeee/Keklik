@@ -4326,7 +4326,7 @@
                           const isOff = offDayStr === String(d.idx);
                           if (isOff) {
                             return `
-                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-middle h-20 bg-amber-50/40 text-center">
+                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-middle bg-amber-50/40 text-center">
                                 <span class="text-[10px] font-bold text-amber-700/70">Dinlenme</span>
                               </td>
                             `;
@@ -4334,7 +4334,7 @@
                           const gdCell = weekGrid[`genel-deneme__${d.idx}`];
                           if (gdCell && gdCell.genelType) {
                             return `
-                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-middle h-20 bg-purple-50/40 text-center">
+                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-middle bg-purple-50/40 text-center">
                                 <span class="text-[10px] font-bold text-purple-700/75">${gdCell.genelType === 'TYT_AYT' ? 'TYT + AYT' : gdCell.genelType} Genel Günü</span>
                               </td>
                             `;
@@ -4344,7 +4344,7 @@
                           const todayIso = getLocalTodayIso();
                           const isFuture = d.isoDate > todayIso;
                           return `
-                            <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top h-20">
+                            <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top">
                               <button type="button"
                                 data-open-planner-cell="${cellKey}"
                                 data-drop-planner-cell="${cellKey}"
@@ -4352,7 +4352,7 @@
                                 data-drop-day="${d.idx}"
                                 data-planner-sub="${sub.id}"
                                 data-planner-day="${d.name}"
-                                class="w-full h-full min-h-[68px] p-2 rounded-xl text-left transition flex flex-col justify-between border ${
+                                class="w-full min-h-[78px] p-2 rounded-xl text-left transition flex flex-col justify-between border ${
                                   cell && cell.text
                                     ? (cell.done
                                         ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-950'
