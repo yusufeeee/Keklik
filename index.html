@@ -707,11 +707,12 @@
           id: 'tyt-matematik',
           name: 'TYT Matematik',
           shortName: 'TYT Mat',
-          defaultQuestions: 20,
+          defaultQuestions: 40,
           icon: 'calculator',
           color: 'blue',
           subBranches: [
-            { id: 'all', name: 'TYT Matematik (Cebir & Sayılar)', questions: 20 }
+            { id: 'all', name: 'TYT Matematik Tam Branş (40 Soru)', questions: 40 },
+            { id: 'cebir', name: 'Cebir & Sayılar (20 Soru)', questions: 20 }
           ],
           groups: [
             {
@@ -888,11 +889,12 @@
           id: 'ayt-matematik',
           name: 'AYT Matematik',
           shortName: 'AYT Mat',
-          defaultQuestions: 30,
+          defaultQuestions: 40,
           icon: 'sigma',
           color: 'violet',
           subBranches: [
-            { id: 'all', name: 'AYT Matematik (30 Soru)', questions: 30 }
+            { id: 'all', name: 'AYT Matematik Tam Branş (40 Soru)', questions: 40 },
+            { id: 'cebir', name: 'AYT Matematik (Geometrisiz 30 Soru)', questions: 30 }
           ],
           groups: [
             {
@@ -1723,11 +1725,19 @@
       const wrong = {};
       const blank = {};
       const total = {};
-      // 1. From Branş Denemeleri
-      state.entries.filter(e => e.subjectId === subjectId).forEach(e => {
+      // 1. From Branş Denemeleri (including Problemler / Geometri mistakes logged inside 40-question Matematik denemeleri)
+      const subTopicSet = new Set(getAllTopics(getSubject(subjectId)).map(t => t.name));
+      state.entries.filter(e => {
+        if (e.subjectId === subjectId) return true;
+        if (subjectId === 'tyt-problemler' && e.subjectId === 'tyt-matematik') return true;
+        if (subjectId === 'geometri' && (e.subjectId === 'tyt-matematik' || e.subjectId === 'ayt-matematik')) return true;
+        return false;
+      }).forEach(e => {
+        const isCross = e.subjectId !== subjectId;
         const wMap = e.wrongTopics || e.mistakes || {};
         const bMap = e.blankTopics || {};
         Object.entries(wMap).forEach(([topic, cnt]) => {
+          if (isCross && !subTopicSet.has(topic)) return;
           const v = Number(cnt || 0);
           if (v > 0) {
             wrong[topic] = (wrong[topic] || 0) + v;
@@ -1735,6 +1745,7 @@
           }
         });
         Object.entries(bMap).forEach(([topic, cnt]) => {
+          if (isCross && !subTopicSet.has(topic)) return;
           const v = Number(cnt || 0);
           if (v > 0) {
             blank[topic] = (blank[topic] || 0) + v;
@@ -5174,7 +5185,16 @@
       const listEl = document.getElementById('form-topics-list');
       const subBranch = document.getElementById('form-subbranch').value;
 
-      let groupsToShow = sub.groups;
+      let groupsToShow = sub.groups.slice();
+      if (sub.id === 'tyt-matematik' && (!subBranch || subBranch === 'all')) {
+        const probSub = CURRICULUM.tyt.find(s => s.id === 'tyt-problemler');
+        const geoSub = CURRICULUM.tyt.find(s => s.id === 'geometri');
+        if (probSub && probSub.groups) groupsToShow = groupsToShow.concat(probSub.groups);
+        if (geoSub && geoSub.groups) groupsToShow = groupsToShow.concat(geoSub.groups);
+      } else if (sub.id === 'ayt-matematik' && (!subBranch || subBranch === 'all')) {
+        const geoSub = CURRICULUM.tyt.find(s => s.id === 'geometri');
+        if (geoSub && geoSub.groups) groupsToShow = groupsToShow.concat(geoSub.groups);
+      }
       if (subBranch && subBranch !== 'all') {
         const matched = sub.groups.filter(g => g.groupName === subBranch);
         if (matched.length > 0) groupsToShow = matched;
