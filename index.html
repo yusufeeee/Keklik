@@ -4691,14 +4691,14 @@
                           const isFuture = d.isoDate > todayIso;
                           return `
                             <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top">
-                              <button type="button"
+                              <div
                                 data-open-planner-cell="${cellKey}"
                                 data-drop-planner-cell="${cellKey}"
                                 data-drop-sub="${sub.id}"
                                 data-drop-day="${d.idx}"
                                 data-planner-sub="${sub.id}"
                                 data-planner-day="${d.name}"
-                                class="w-full min-h-[78px] p-2 rounded-xl text-left transition flex flex-col justify-between border ${
+                                class="w-full min-h-[78px] p-2 rounded-xl text-left transition flex flex-col justify-between border cursor-pointer ${
                                   cell && cell.text
                                     ? (cell.done
                                         ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-950'
@@ -4712,7 +4712,13 @@
                                   const kindObj = PLANNER_STUDY_KINDS[kindKey] || PLANNER_STUDY_KINDS.konu;
                                   return `
                                   <div class="space-y-1">
-                                    <span class="inline-block text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${kindObj.badge}">${kindObj.short}</span>
+                                    <div class="flex items-center justify-between gap-1">
+                                      <span class="inline-block text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${kindObj.badge}">${kindObj.short}</span>
+                                      <button type="button" data-planner-quick-toggle="${cellKey}" title="${cell.done ? 'Tamamlanmadı yap' : 'Tamamlandı işaretle'}"
+                                        class="w-5 h-5 rounded-md border flex items-center justify-center text-[10px] font-bold transition shrink-0 ${
+                                          cell.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-400 hover:border-emerald-500'
+                                        }">✓</button>
+                                    </div>
                                     <span class="block text-[11px] font-semibold leading-snug line-clamp-3 ${cell.done ? 'line-through opacity-80' : ''}">${escapeHtml(cell.text)}</span>
                                   </div>
                                   <div class="flex items-center justify-between gap-1 mt-1.5">
@@ -4726,7 +4732,7 @@
                                 `; })() : `
                                   <span class="text-[11px] font-medium opacity-0 hover:opacity-100 transition">+ Konu Ekle</span>
                                 `}
-                              </button>
+                              </div>
                             </td>
                           `;
                         }).join('')}
@@ -7297,6 +7303,32 @@
           saveState();
           renderApp();
           showToast(`${added} çalışma dengeli şekilde haftaya dağıtıldı ve Koç Özeti hazırlandı!`);
+          return;
+        }
+
+        const plannerQuickToggle = e.target.closest('[data-planner-quick-toggle]');
+        if (plannerQuickToggle) {
+          e.stopPropagation();
+          const cKey = plannerQuickToggle.dataset.plannerQuickToggle;
+          const weekKey = normalizePlannerWeekStart(state.plannerStartDate);
+          const cell = ((state.plannerData || {})[weekKey] || {})[cKey];
+          if (cell && cell.text) {
+            cell.done = !cell.done;
+            const [sId] = cKey.split('__');
+            if (sId) {
+              const cleanName = cell.text.replace(/ \((14 Gün Tekrarı|2\. Tekrar)\)$/, '');
+              const tKey = getTopicKey(sId, cleanName);
+              if (!state.topicMeta) state.topicMeta = {};
+              const prev = state.topicMeta[tKey] || { status: 'none', note: '' };
+              if (cell.done) {
+                state.topicMeta[tKey] = { ...prev, status: 'done', doneAt: getLocalTodayIso() };
+              } else if (prev.status === 'done') {
+                state.topicMeta[tKey] = { ...prev, status: 'studying' };
+              }
+            }
+            saveState();
+            renderApp();
+          }
           return;
         }
 
