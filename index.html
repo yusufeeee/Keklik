@@ -422,6 +422,11 @@
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
           <span>Ders Programı</span>
         </button>
+        <button id="btn-routine" type="button"
+          class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
+          <i data-lucide="clock-4" class="w-4 h-4"></i>
+          <span>Günlük Rutin</span>
+        </button>
         <button id="btn-timer" type="button"
           class="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
           <i data-lucide="timer" class="w-4 h-4"></i>
@@ -625,6 +630,63 @@
           </div>
           <span class="px-3 py-1 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold shrink-0">Seç</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Routine Cell Edit -->
+  <div id="routine-cell-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="routine-modal-title" class="text-base font-bold text-slate-900">Etüt / Mola Bloğu</h3>
+          <p id="routine-modal-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="btn-close-routine-modal" type="button" class="p-2 rounded-xl hover:bg-slate-200 text-slate-500 min-w-[40px] min-h-[40px] flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rm-start" class="block text-xs font-semibold text-slate-600 mb-1">Başlangıç Saati</label>
+            <input id="rm-start" type="time" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+          </div>
+          <div>
+            <label for="rm-end" class="block text-xs font-semibold text-slate-600 mb-1">Bitiş Saati</label>
+            <input id="rm-end" type="time" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+          </div>
+        </div>
+        <div>
+          <label for="rm-type" class="block text-xs font-semibold text-slate-600 mb-1">Blok Türü</label>
+          <select id="rm-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+            <option value="etut">Etüt (Ders / Soru Çözümü)</option>
+            <option value="deneme">Deneme Sınavı</option>
+            <option value="mola">Mola / Dinlenme</option>
+            <option value="yemek">Yemek (Kahvaltı / Öğle / Akşam)</option>
+          </select>
+        </div>
+        <div>
+          <label for="rm-title" class="block text-xs font-semibold text-slate-600 mb-1">Ders Sırası / Ne Yapılacak *</label>
+          <input id="rm-title" type="text" placeholder="Örn: 1. Etüt — TYT Matematik (Problemler)"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label for="rm-note" class="block text-xs font-semibold text-slate-600 mb-1">Kısa Not (İsteğe Bağlı)</label>
+          <input id="rm-note" type="text" placeholder="Örn: 40 soru + yanlış analizi"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+          <input id="rm-done" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+          <span class="text-xs font-bold text-slate-700">Tamamlandı olarak işaretle</span>
+        </label>
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-200">
+          <button id="btn-rm-delete" type="button" class="hidden px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold min-h-[40px]">Sil</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-rm-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold min-h-[40px]">Vazgeç</button>
+            <button id="btn-rm-save" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold min-h-[40px]">Kaydet</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1669,6 +1731,10 @@
       plannerOffDays: {},
       plannerSubjectOrder: [],
       plannerActualMinutes: {},
+      dailyRoutines: {},
+      routineTemplate: null,
+      routineStartHour: 6,
+      routineEndHour: 23,
       dailyTimer: { running: false, startedAt: 0, accumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], date: '' },
       examTimer: { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], targetMins: 165, laps: [] },
       testTimer: { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: 'tyt-turkce', topicNote: '', laps: [] },
@@ -1693,6 +1759,8 @@
     let formGenelBlankDraft = {};
     let genelTopicSubjectFilter = 'all';
     let activePlannerCell = null;
+    let routineSelectedDate = '';
+    let activeRoutineModal = null;
     let testFinishPanelOpen = false;
     let testLogSubjectFilter = 'all';
     let testLogTopicFilter = 'all';
@@ -2221,6 +2289,15 @@
           btnPlanner.className = 'px-3 py-2 rounded-xl border border-sky-600 bg-sky-600 text-white text-sm font-bold flex items-center gap-1.5 min-h-[40px] shadow-sm';
         } else {
           btnPlanner.className = 'px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-sm font-bold flex items-center gap-1.5 min-h-[40px]';
+        }
+      }
+
+      const btnRoutine = document.getElementById('btn-routine');
+      if (btnRoutine) {
+        if (state.viewMode === 'routine') {
+          btnRoutine.className = 'px-3 py-2 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-sm font-bold flex items-center gap-1.5 min-h-[40px] shadow-sm';
+        } else {
+          btnRoutine.className = 'px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center gap-1.5 min-h-[40px]';
         }
       }
 
@@ -4044,6 +4121,271 @@
       }, 'image/png');
     }
 
+    function parseTimeToMins(hhmm) {
+      if (!hhmm || !String(hhmm).includes(':')) return null;
+      const [h, m] = String(hhmm).split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function calcBlockMinutes(start, end) {
+      const s = parseTimeToMins(start);
+      const e = parseTimeToMins(end);
+      if (s === null || e === null) return 0;
+      return e >= s ? (e - s) : ((1440 - s) + e);
+    }
+
+    function getDefaultRoutineTemplate() {
+      return {
+        wakeTime: '06:30',
+        sleepTime: '23:00',
+        blocks: [
+          { id: 'tpl-1', start: '07:00', end: '08:30', type: 'etut', title: '1. Etüt — TYT Türkçe / Paragraf', note: '30 paragraf + dil bilgisi tekrarı', done: false },
+          { id: 'tpl-2', start: '08:30', end: '09:00', type: 'yemek', title: 'Kahvaltı', note: 'Güne zinde başlangıç', done: false },
+          { id: 'tpl-3', start: '09:00', end: '10:40', type: 'etut', title: '2. Etüt — TYT Matematik / Problemler', note: '2 test süre tutarak çözüm', done: false },
+          { id: 'tpl-4', start: '10:40', end: '11:00', type: 'mola', title: 'Kısa Mola', note: 'Ekrandan uzaklaş, su iç', done: false },
+          { id: 'tpl-5', start: '11:00', end: '12:30', type: 'etut', title: '3. Etüt — AYT Alan Dersi', note: 'Konu anlatımı + pekiştirme', done: false },
+          { id: 'tpl-6', start: '12:30', end: '13:30', type: 'yemek', title: 'Öğle Yemeği & Dinlenme', note: '', done: false },
+          { id: 'tpl-7', start: '13:30', end: '15:00', type: 'deneme', title: '4. Etüt — Branş Denemesi & Analiz', note: 'Yanlışları Konu Değerlendirmeye işle', done: false },
+          { id: 'tpl-8', start: '15:00', end: '15:20', type: 'mola', title: 'Öğleden Sonra Molası', note: '', done: false },
+          { id: 'tpl-9', start: '15:20', end: '17:00', type: 'etut', title: '5. Etüt — Geometri / Fen', note: 'Eksik konu soru çözümü', done: false },
+          { id: 'tpl-10', start: '17:00', end: '18:00', type: 'yemek', title: 'Akşam Yemeği', note: '', done: false },
+          { id: 'tpl-11', start: '18:00', end: '19:30', type: 'etut', title: '6. Etüt — Günlük Tekrar & Yanlış Defteri', note: 'Günün yanlış sorularını tekrar çöz', done: false }
+        ]
+      };
+    }
+
+    function getRoutineForDate(isoDate) {
+      if (!state.dailyRoutines) state.dailyRoutines = {};
+      if (!state.dailyRoutines[isoDate]) {
+        state.dailyRoutines[isoDate] = { wakeTime: '07:00', sleepTime: '23:00', blocks: [], journal: '', mood: '' };
+      }
+      const r = state.dailyRoutines[isoDate];
+      if (!Array.isArray(r.blocks)) r.blocks = [];
+      return r;
+    }
+
+    const ROUTINE_BLOCK_TYPES = {
+      etut:   { label: 'Etüt',   badge: 'bg-indigo-100 text-indigo-800 border-indigo-200', card: 'border-indigo-200 bg-indigo-50/40', icon: 'book-open' },
+      deneme: { label: 'Deneme', badge: 'bg-purple-100 text-purple-800 border-purple-200', card: 'border-purple-200 bg-purple-50/40', icon: 'file-check-2' },
+      mola:   { label: 'Mola',   badge: 'bg-sky-100 text-sky-800 border-sky-200',          card: 'border-sky-200 bg-sky-50/40',       icon: 'coffee' },
+      yemek:  { label: 'Yemek',  badge: 'bg-amber-100 text-amber-800 border-amber-200',    card: 'border-amber-200 bg-amber-50/40',   icon: 'utensils' }
+    };
+
+    function padHour(h) {
+      return String(h).padStart(2, '0') + ':00';
+    }
+
+    function renderDailyRoutineView() {
+      const startIso = normalizePlannerWeekStart(state.plannerStartDate);
+      state.plannerStartDate = startIso;
+      const days = getWeekDayDates(startIso);
+      const todayIso = getLocalTodayIso();
+      if (!routineSelectedDate) routineSelectedDate = todayIso;
+
+      const startHour = Math.max(4, Math.min(12, Number(state.routineStartHour ?? 6)));
+      const endHour = Math.max(startHour + 4, Math.min(23, Number(state.routineEndHour ?? 23)));
+      const hours = [];
+      for (let h = startHour; h <= endHour; h++) hours.push(h);
+
+      const nowObj = new Date();
+      const nowHour = nowObj.getHours();
+      const nowMins = nowHour * 60 + nowObj.getMinutes();
+
+      const hasSavedTemplate = Boolean(state.routineTemplate && Array.isArray(state.routineTemplate.blocks) && state.routineTemplate.blocks.length);
+
+      // Selected day for Mini Günlük (defaults to today or first day of week)
+      const journalRoutine = getRoutineForDate(routineSelectedDate);
+
+      return `
+        <div class="space-y-5">
+          <!-- Top Bar -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="clock-4" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${formatTurkishRange(startIso)} — Günlük Rutin</h2>
+                <p class="text-xs text-slate-500">Saat saat etüt sıranı, mola ve yemek saatlerini haftalık tabloda yukarıdan aşağıya planla</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 ml-auto">
+              <button type="button" id="btn-routine-prev-week"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold min-h-[40px]">← Önceki</button>
+              <input type="date" id="routine-week-date" value="${startIso}"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-bold min-h-[40px]" />
+              <button type="button" id="btn-routine-next-week"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold min-h-[40px]">Sonraki →</button>
+
+              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 min-h-[40px]">
+                <span class="text-xs font-bold text-slate-700">Saat:</span>
+                <select id="routine-start-hour" class="bg-white border border-slate-300 rounded-lg px-1.5 py-1 text-xs font-bold">
+                  ${[4,5,6,7,8,9,10,11].map(h => `<option value="${h}" ${startHour === h ? 'selected' : ''}>${padHour(h)}</option>`).join('')}
+                </select>
+                <span class="text-xs text-slate-400">–</span>
+                <select id="routine-end-hour" class="bg-white border border-slate-300 rounded-lg px-1.5 py-1 text-xs font-bold">
+                  ${[18,19,20,21,22,23].map(h => `<option value="${h}" ${endHour === h ? 'selected' : ''}>${padHour(h)}</option>`).join('')}
+                </select>
+              </div>
+
+              <button type="button" id="btn-routine-apply-template"
+                class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold min-h-[40px]">
+                ${hasSavedTemplate ? 'Şablonumu Haftaya Uygula' : 'Örnek Rutin Yükle'}
+              </button>
+              <button type="button" id="btn-routine-save-template" title="Bugünün saat düzenini varsayılan şablon yap"
+                class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold min-h-[40px]">
+                Bugünü Şablon Yap
+              </button>
+              <button type="button" id="btn-routine-clear-week"
+                class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold min-h-[40px]">
+                Haftayı Temizle
+              </button>
+            </div>
+          </div>
+
+          <!-- Weekly Hour-by-Hour Table (Top-to-Bottom Hours x 7 Days) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[980px] border-collapse table-fixed">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300">
+                    <th class="w-24 p-3 text-left text-xs font-extrabold uppercase tracking-wider text-slate-600 border-r border-slate-300 sticky left-0 bg-slate-50 z-10">SAAT</th>
+                    ${days.map(d => {
+                      const r = getRoutineForDate(d.isoDate);
+                      const studyMins = (r.blocks || []).reduce((acc, b) => (b.type === 'etut' || b.type === 'deneme') ? acc + calcBlockMinutes(b.start, b.end) : acc, 0);
+                      const isTod = d.isoDate === todayIso;
+                      return `
+                        <th class="p-2.5 text-center border-r last:border-r-0 border-slate-300 ${isTod ? 'bg-indigo-50/70' : ''}">
+                          <div class="text-xs font-extrabold uppercase tracking-wide ${isTod ? 'text-indigo-700' : 'text-slate-800'}">
+                            ${d.name} ${isTod ? '<span class="ml-1 text-[9px] px-1.5 py-0.5 rounded-full bg-indigo-600 text-white align-middle">BUGÜN</span>' : ''}
+                          </div>
+                          <div class="text-[11px] font-medium text-slate-500 mt-0.5">${d.shortDate}</div>
+                          <div class="mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${studyMins > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                            ${studyMins > 0 ? `${formatMinutesToHours(studyMins)} Etüt` : 'Boş'}
+                          </div>
+                        </th>
+                      `;
+                    }).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${hours.map(h => {
+                    const isCurHourRow = h === nowHour;
+                    return `
+                      <tr>
+                        <td class="p-2.5 border-r border-slate-300 sticky left-0 bg-white z-10 align-top">
+                          <div class="flex flex-col gap-1">
+                            <span class="text-xs font-extrabold tabular-nums ${isCurHourRow ? 'text-indigo-600' : 'text-slate-800'}">${padHour(h)}</span>
+                            ${isCurHourRow ? `<span class="inline-block w-fit text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-600 text-white">● ŞİMDİ</span>` : ''}
+                          </div>
+                        </td>
+                        ${days.map(d => {
+                          const r = getRoutineForDate(d.isoDate);
+                          const slotBlocks = (r.blocks || [])
+                            .filter(b => {
+                              const sM = parseTimeToMins(b.start);
+                              return sM !== null && Math.floor(sM / 60) === h;
+                            })
+                            .sort((a, b) => (parseTimeToMins(a.start) ?? 0) - (parseTimeToMins(b.start) ?? 0));
+                          const isTod = d.isoDate === todayIso;
+                          return `
+                            <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top ${isTod ? 'bg-indigo-50/20' : ''}">
+                              ${slotBlocks.length ? `
+                                <div class="space-y-1.5">
+                                  ${slotBlocks.map(b => {
+                                    const tInfo = ROUTINE_BLOCK_TYPES[b.type] || ROUTINE_BLOCK_TYPES.etut;
+                                    const dur = calcBlockMinutes(b.start, b.end);
+                                    const sM = parseTimeToMins(b.start);
+                                    const eM = parseTimeToMins(b.end);
+                                    const isActiveNow = isTod && sM !== null && eM !== null && nowMins >= sM && nowMins < eM;
+                                    return `
+                                      <div data-open-routine-cell="${d.isoDate}__${h}__${b.id}"
+                                        class="w-full p-2 rounded-xl border text-left cursor-pointer transition ${
+                                          isActiveNow
+                                            ? 'border-indigo-500 bg-indigo-50/80 ring-2 ring-indigo-400/40'
+                                            : (b.done ? 'bg-emerald-500/20 border-emerald-400/60 opacity-85' : tInfo.card)
+                                        }">
+                                        <div class="flex items-center justify-between gap-1 mb-1">
+                                          <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${tInfo.badge}">${tInfo.label}</span>
+                                          <button type="button" data-routine-quick-toggle="${d.isoDate}__${b.id}" title="${b.done ? 'Tamamlanmadı yap' : 'Tamamlandı işaretle'}"
+                                            class="w-5 h-5 rounded-md border flex items-center justify-center text-[10px] font-bold transition ${
+                                              b.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-400 hover:border-indigo-500'
+                                            }">✓</button>
+                                        </div>
+                                        <p class="text-[11px] font-bold text-slate-900 leading-snug ${b.done ? 'line-through opacity-75' : ''}">${escapeHtml(b.title)}</p>
+                                        ${b.note ? `<p class="text-[10px] text-slate-600 mt-0.5 leading-tight">${escapeHtml(b.note)}</p>` : ''}
+                                        <div class="flex items-center justify-between gap-1 mt-1.5">
+                                          <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-white/80 text-slate-700 tabular-nums">${escapeHtml(b.start)}–${escapeHtml(b.end)}</span>
+                                          <span class="text-[9px] font-bold text-slate-600">${formatMinutesToHours(dur)}</span>
+                                        </div>
+                                      </div>
+                                    `;
+                                  }).join('')}
+                                  <button type="button" data-open-routine-cell="${d.isoDate}__${h}__"
+                                    class="w-full py-1 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-slate-50 transition">
+                                    + Ekle
+                                  </button>
+                                </div>
+                              ` : `
+                                <button type="button" data-open-routine-cell="${d.isoDate}__${h}__"
+                                  class="w-full min-h-[64px] p-2 rounded-xl border border-transparent hover:border-slate-300 hover:bg-slate-50 text-slate-400 transition flex items-center justify-center">
+                                  <span class="text-[11px] font-medium opacity-0 hover:opacity-100 transition">+ Blok Ekle</span>
+                                </button>
+                              `}
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Gün Sonu Mini Günlük -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Gün Sonu Mini Günlük</h3>
+                <p class="text-xs text-slate-500">Seçili gün için uyanış/uyku saatini, modunu ve kısa değerlendirme notunu kaydet (otomatik saklanır)</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="date" id="routine-journal-date" value="${routineSelectedDate}"
+                  class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold" />
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-semibold text-slate-500">Uyanış:</span>
+                  <input id="routine-wake-time" type="time" value="${escapeHtml(journalRoutine.wakeTime || '07:00')}"
+                    class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold" />
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-semibold text-slate-500">Uyku:</span>
+                  <input id="routine-sleep-time" type="time" value="${escapeHtml(journalRoutine.sleepTime || '23:00')}"
+                    class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold" />
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${['🔥 Verimli', '🙂 İyi', '😐 Orta', '😴 Yorgun'].map(m => {
+                const active = journalRoutine.mood === m;
+                return `
+                  <button type="button" data-routine-mood="${m}"
+                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition min-h-[34px] ${
+                      active ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }">${m}</button>
+                `;
+              }).join('')}
+            </div>
+            <textarea id="routine-journal-input" rows="3"
+              placeholder="${formatDateTR(routineSelectedDate)} için gün sonu notun: Etüt sırası nasıldı? Hangi saatlerde odağın daha yüksekti, yarın neyi değiştireceksin?"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed">${escapeHtml(journalRoutine.journal || '')}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
     function renderPlannerView() {
       const startIso = normalizePlannerWeekStart(state.plannerStartDate);
       state.plannerStartDate = startIso;
@@ -5407,6 +5749,8 @@
         container.innerHTML = renderChecklistView();
       } else if (state.viewMode === 'planner') {
         container.innerHTML = renderPlannerView();
+      } else if (state.viewMode === 'routine') {
+        container.innerHTML = renderDailyRoutineView();
       } else if (state.viewMode === 'timer') {
         container.innerHTML = renderTimerView();
       } else if (state.viewMode === 'tests') {
@@ -5901,9 +6245,22 @@
         if (!state.plannerActualMinutes[d]) state.plannerActualMinutes[d] = mins;
       });
 
+      if (!state.dailyRoutines) state.dailyRoutines = {};
+      const todayRoutineIso = getLocalTodayIso();
+      if (!state.dailyRoutines[todayRoutineIso] || !state.dailyRoutines[todayRoutineIso].blocks.length) {
+        const tpl = getDefaultRoutineTemplate();
+        state.dailyRoutines[todayRoutineIso] = {
+          wakeTime: tpl.wakeTime,
+          sleepTime: tpl.sleepTime,
+          blocks: tpl.blocks.map((b, i) => ({ ...b, id: 'smp-rt-' + i, done: i < 2 })),
+          mood: '🔥 Verimli',
+          journal: 'Sabah ilk etütte paragrafı hızlı bitirdim, öğleden sonraki branş denemesinde süreye dikkat edeceğim.'
+        };
+      }
+
       saveState();
       renderApp();
-      showToast('18 branş denemesi, 3 genel deneme, 5 test ve 34 konu durumu yüklendi!');
+      showToast('18 branş denemesi, 3 genel deneme, 5 test, 34 konu durumu ve günlük rutin yüklendi!');
     }
 
     // =========================================================================
@@ -6062,6 +6419,12 @@
         renderApp();
       });
 
+      document.getElementById('btn-routine').addEventListener('click', () => {
+        state.viewMode = state.viewMode === 'routine' ? 'subject' : 'routine';
+        saveState();
+        renderApp();
+      });
+
       document.getElementById('btn-planner').addEventListener('click', () => {
         const enteringPlanner = state.viewMode !== 'planner';
         state.viewMode = enteringPlanner ? 'planner' : 'subject';
@@ -6208,6 +6571,121 @@
           const key = getTopicKey(subId, tName);
           const prev = state.topicMeta[key] || { status: 'none', note: '' };
           state.topicMeta[key] = { ...prev, status: stVal, doneAt: stVal === 'done' ? (prev.doneAt || Date.now()) : prev.doneAt };
+          saveState();
+          renderApp();
+          return;
+        }
+
+        if (e.target.closest('#btn-routine-prev-week')) {
+          const d = new Date((state.plannerStartDate || getMondayOfWeek()) + 'T12:00:00');
+          d.setDate(d.getDate() - 7);
+          state.plannerStartDate = toLocalIso(d);
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-routine-next-week')) {
+          const d = new Date((state.plannerStartDate || getMondayOfWeek()) + 'T12:00:00');
+          d.setDate(d.getDate() + 7);
+          state.plannerStartDate = toLocalIso(d);
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-routine-apply-template')) {
+          const startIso = normalizePlannerWeekStart(state.plannerStartDate);
+          const days = getWeekDayDates(startIso);
+          const tpl = (state.routineTemplate && Array.isArray(state.routineTemplate.blocks) && state.routineTemplate.blocks.length)
+            ? state.routineTemplate
+            : getDefaultRoutineTemplate();
+          days.forEach((d, dIdx) => {
+            const r = getRoutineForDate(d.isoDate);
+            r.wakeTime = tpl.wakeTime || '06:30';
+            r.sleepTime = tpl.sleepTime || '23:00';
+            if (!r.blocks.length) {
+              r.blocks = tpl.blocks.map((b, idx) => ({
+                id: 'rt-' + Date.now() + '-' + dIdx + '-' + idx,
+                start: b.start,
+                end: b.end,
+                type: b.type || 'etut',
+                title: b.title,
+                note: b.note || '',
+                done: false
+              }));
+            }
+          });
+          saveState();
+          renderApp();
+          showToast(state.routineTemplate ? 'Şablonun haftadaki boş günlere uygulandı!' : 'Örnek YKS günlük rutini haftaya yüklendi!');
+          return;
+        }
+        if (e.target.closest('#btn-routine-save-template')) {
+          const todayIso = getLocalTodayIso();
+          const r = getRoutineForDate(todayIso);
+          if (!r.blocks.length) {
+            showToast('Şablon kaydetmek için önce bugüne en az 1 blok ekle.');
+            return;
+          }
+          state.routineTemplate = {
+            wakeTime: r.wakeTime || '07:00',
+            sleepTime: r.sleepTime || '23:00',
+            blocks: r.blocks.map(b => ({ start: b.start, end: b.end, type: b.type, title: b.title, note: b.note || '' }))
+          };
+          saveState();
+          renderApp();
+          showToast('Bugünkü saat düzenin varsayılan şablon olarak kaydedildi!');
+          return;
+        }
+        if (e.target.closest('#btn-routine-clear-week')) {
+          const startIso = normalizePlannerWeekStart(state.plannerStartDate);
+          const days = getWeekDayDates(startIso);
+          days.forEach(d => {
+            const r = getRoutineForDate(d.isoDate);
+            r.blocks = [];
+          });
+          saveState();
+          renderApp();
+          showToast('Bu haftanın rutin tablosu temizlendi.');
+          return;
+        }
+        const quickToggle = e.target.closest('[data-routine-quick-toggle]');
+        if (quickToggle) {
+          e.stopPropagation();
+          const [iso, blkId] = quickToggle.dataset.routineQuickToggle.split('__');
+          const r = getRoutineForDate(iso);
+          const blk = r.blocks.find(b => b.id === blkId);
+          if (blk) {
+            blk.done = !blk.done;
+            saveState();
+            renderApp();
+          }
+          return;
+        }
+        const openCell = e.target.closest('[data-open-routine-cell]');
+        if (openCell) {
+          const [iso, hourStr, blkId] = openCell.dataset.openRoutineCell.split('__');
+          const h = Number(hourStr || 7);
+          const r = getRoutineForDate(iso);
+          const blk = blkId ? (r.blocks || []).find(b => b.id === blkId) : null;
+          activeRoutineModal = { iso, blockId: blk ? blk.id : null };
+          document.getElementById('routine-modal-title').textContent = blk ? 'Bloğu Düzenle' : 'Yeni Etüt / Mola Bloğu Ekle';
+          document.getElementById('routine-modal-subtitle').textContent = `${formatDateTR(iso)} • ${padHour(h)}`;
+          document.getElementById('rm-start').value = blk ? blk.start : padHour(h);
+          document.getElementById('rm-end').value = blk ? blk.end : padHour(Math.min(23, h + 1));
+          document.getElementById('rm-type').value = blk ? (blk.type || 'etut') : 'etut';
+          document.getElementById('rm-title').value = blk ? (blk.title || '') : '';
+          document.getElementById('rm-note').value = blk ? (blk.note || '') : '';
+          document.getElementById('rm-done').checked = Boolean(blk && blk.done);
+          document.getElementById('btn-rm-delete').classList.toggle('hidden', !blk);
+          document.getElementById('routine-cell-modal').classList.remove('hidden');
+          setTimeout(() => document.getElementById('rm-title')?.focus(), 40);
+          return;
+        }
+        const rtMood = e.target.closest('[data-routine-mood]');
+        if (rtMood) {
+          const iso = routineSelectedDate || getLocalTodayIso();
+          const r = getRoutineForDate(iso);
+          r.mood = r.mood === rtMood.dataset.routineMood ? '' : rtMood.dataset.routineMood;
           saveState();
           renderApp();
           return;
@@ -6649,6 +7127,47 @@
 
       // Planner date & Off Day change
       document.getElementById('app-content').addEventListener('change', (e) => {
+        if (e.target.id === 'routine-week-date' && e.target.value) {
+          state.plannerStartDate = getMondayOfWeek(e.target.value);
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'routine-start-hour') {
+          state.routineStartHour = Number(e.target.value || 6);
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'routine-end-hour') {
+          state.routineEndHour = Number(e.target.value || 23);
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'routine-journal-date' && e.target.value) {
+          routineSelectedDate = e.target.value;
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'routine-wake-time') {
+          const r = getRoutineForDate(routineSelectedDate || getLocalTodayIso());
+          r.wakeTime = e.target.value || '07:00';
+          saveState();
+          return;
+        }
+        if (e.target.id === 'routine-sleep-time') {
+          const r = getRoutineForDate(routineSelectedDate || getLocalTodayIso());
+          r.sleepTime = e.target.value || '23:00';
+          saveState();
+          return;
+        }
+        if (e.target.id === 'routine-journal-input') {
+          const r = getRoutineForDate(routineSelectedDate || getLocalTodayIso());
+          r.journal = e.target.value;
+          saveState();
+          return;
+        }
         if (e.target.id === 'planner-start-date' && e.target.value) {
           state.plannerStartDate = getMondayOfWeek(e.target.value);
           saveState();
@@ -6693,6 +7212,47 @@
 
       // Planner Cell Modal listeners
       const plannerModal = document.getElementById('planner-cell-modal');
+      const closeRoutineModal = () => {
+        document.getElementById('routine-cell-modal').classList.add('hidden');
+        activeRoutineModal = null;
+      };
+      document.getElementById('btn-close-routine-modal').addEventListener('click', closeRoutineModal);
+      document.getElementById('btn-rm-cancel').addEventListener('click', closeRoutineModal);
+      document.getElementById('btn-rm-save').addEventListener('click', () => {
+        if (!activeRoutineModal) return;
+        const start = (document.getElementById('rm-start')?.value || '').trim();
+        const end = (document.getElementById('rm-end')?.value || '').trim();
+        const type = document.getElementById('rm-type')?.value || 'etut';
+        const title = (document.getElementById('rm-title')?.value || '').trim();
+        const note = (document.getElementById('rm-note')?.value || '').trim();
+        const done = Boolean(document.getElementById('rm-done')?.checked);
+        if (!start || !end || !title) {
+          showToast('Lütfen başlangıç, bitiş saati ve başlık gir.');
+          return;
+        }
+        const r = getRoutineForDate(activeRoutineModal.iso);
+        if (activeRoutineModal.blockId) {
+          const idx = r.blocks.findIndex(b => b.id === activeRoutineModal.blockId);
+          if (idx !== -1) r.blocks[idx] = { ...r.blocks[idx], start, end, type, title, note, done };
+          showToast('Blok güncellendi.');
+        } else {
+          r.blocks.push({ id: 'rt-' + Date.now(), start, end, type, title, note, done });
+          showToast('Saatlik tabloya eklendi!');
+        }
+        saveState();
+        closeRoutineModal();
+        renderApp();
+      });
+      document.getElementById('btn-rm-delete').addEventListener('click', () => {
+        if (!activeRoutineModal || !activeRoutineModal.blockId) return;
+        const r = getRoutineForDate(activeRoutineModal.iso);
+        r.blocks = r.blocks.filter(b => b.id !== activeRoutineModal.blockId);
+        saveState();
+        closeRoutineModal();
+        renderApp();
+        showToast('Blok silindi.');
+      });
+
       document.getElementById('btn-close-planner-modal').addEventListener('click', () => plannerModal.classList.add('hidden'));
       document.getElementById('btn-cancel-planner-modal').addEventListener('click', () => plannerModal.classList.add('hidden'));
       document.getElementById('planner-cell-topic-select').addEventListener('change', (e) => {
@@ -7886,6 +8446,8 @@
           state.targets = {};
           state.plannerData = {};
           state.plannerActualMinutes = {};
+          state.dailyRoutines = {};
+          state.routineTemplate = null;
           state.studentName = '';
           state.track = null;
           saveState();
