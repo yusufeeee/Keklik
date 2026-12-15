@@ -99,6 +99,7 @@
     /* Tinted Pastel Surfaces -> Deep Translucent Dark Tints */
     body.dark-theme .bg-emerald-50,
     body.dark-theme .bg-emerald-50\/70,
+    body.dark-theme .bg-emerald-50\/40,
     body.dark-theme .bg-emerald-50\/25 {
       background-color: rgba(16, 185, 129, 0.14) !important;
     }
@@ -109,7 +110,8 @@
       background-color: rgba(16, 185, 129, 0.20) !important;
     }
 
-    body.dark-theme .bg-sky-50 {
+    body.dark-theme .bg-sky-50,
+    body.dark-theme .bg-sky-50\/40 {
       background-color: rgba(14, 165, 233, 0.14) !important;
     }
     body.dark-theme .bg-sky-100 {
@@ -138,7 +140,8 @@
     body.dark-theme .bg-indigo-50\/80,
     body.dark-theme .bg-indigo-50\/70,
     body.dark-theme .bg-indigo-50\/50,
-    body.dark-theme .bg-indigo-50\/40 {
+    body.dark-theme .bg-indigo-50\/40,
+    body.dark-theme .bg-indigo-50\/20 {
       background-color: rgba(99, 102, 241, 0.16) !important;
     }
     body.dark-theme .bg-indigo-100 {
@@ -1738,6 +1741,7 @@
       dailyTimer: { running: false, startedAt: 0, accumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], date: '' },
       examTimer: { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], targetMins: 165, laps: [] },
       testTimer: { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: 'tyt-turkce', topicNote: '', laps: [] },
+      pomodoro: { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 },
       dailyTargetHours: 9,
       criticalQuestionSeconds: 120,
       bransTimerMinutes: 40,
@@ -4902,7 +4906,92 @@
       return defaultCls;
     }
 
+    function getPomodoroTargetMs() {
+      const p = state.pomodoro || { phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15 };
+      if (p.phase === 'break') return Number(p.breakMins || 5) * 60000;
+      if (p.phase === 'long_break') return Number(p.longBreakMins || 15) * 60000;
+      return Number(p.focusMins || 25) * 60000;
+    }
+
+    function getPomodoroElapsedMs() {
+      const p = state.pomodoro;
+      if (!p) return 0;
+      return p.accumulatedMs + (p.running ? (Date.now() - p.startedAt) : 0);
+    }
+
+    function getPomodoroRemainingMs() {
+      return Math.max(0, getPomodoroTargetMs() - getPomodoroElapsedMs());
+    }
+
+    function startDailyTimerIfPaused(nowTs) {
+      const now = nowTs || Date.now();
+      const dt = state.dailyTimer || { running: false, startedAt: 0, accumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], date: getLocalTodayIso() };
+      if (!dt.breaks) dt.breaks = [];
+      if (!dt.running) {
+        if (dt.pausedAt && dt.pausedAt > 0) {
+          const bMs = now - dt.pausedAt;
+          if (bMs >= 1000) {
+            dt.totalBreakMs = (dt.totalBreakMs || 0) + bMs;
+            const timeStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            dt.breaks.push({ ms: bMs, at: timeStr });
+          }
+          dt.pausedAt = 0;
+        }
+        dt.running = true;
+        dt.startedAt = now;
+        dt.date = getLocalTodayIso();
+        state.dailyTimer = dt;
+      }
+    }
+
+    function pauseDailyTimerIfRunning(nowTs) {
+      const now = nowTs || Date.now();
+      const dt = state.dailyTimer;
+      if (dt && dt.running) {
+        dt.accumulatedMs = (dt.accumulatedMs || 0) + (now - dt.startedAt);
+        dt.running = false;
+        dt.startedAt = 0;
+        dt.pausedAt = now;
+      }
+    }
+
+    function advancePomodoroPhase(autoCompleted) {
+      const p = state.pomodoro || (state.pomodoro = { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 });
+      pauseDailyTimerIfRunning(Date.now());
+      p.running = false;
+      p.startedAt = 0;
+      p.accumulatedMs = 0;
+      if (p.phase === 'focus') {
+        if (autoCompleted) {
+          p.completedCycles = Number(p.completedCycles || 0) + 1;
+        }
+        p.phase = (p.completedCycles > 0 && p.completedCycles % 4 === 0) ? 'long_break' : 'break';
+        if (autoCompleted) showToast(`${p.focusMins || 25} dk odak tamamlandı! Günlük süre duraklatıldı, mola zamanı.`);
+      } else {
+        p.phase = 'focus';
+        if (autoCompleted) showToast('Mola bitti! Yeni odak turuna hazırsın.');
+      }
+      saveState();
+      renderApp();
+    }
+
     function tickTimerDisplays() {
+      if (state.pomodoro && state.pomodoro.running) {
+        const pRem = getPomodoroRemainingMs();
+        const pDisp = document.getElementById('pomodoro-timer-display');
+        if (pDisp) pDisp.textContent = formatMsToMS(pRem);
+        const pBar = document.getElementById('pomodoro-progress-bar');
+        if (pBar) {
+          const pct = Math.min(100, Math.max(0, (getPomodoroElapsedMs() / Math.max(1, getPomodoroTargetMs())) * 100));
+          pBar.style.width = pct.toFixed(1) + '%';
+        }
+        if (pRem <= 0) {
+          playKeklikBeep(880, 0.22);
+          setTimeout(() => playKeklikBeep(1046, 0.28), 250);
+          advancePomodoroPhase(true);
+        }
+      }
+
       const dailyDisp = document.getElementById('daily-timer-display');
       if (dailyDisp) dailyDisp.textContent = formatMsToHMS(getDailyElapsedMs());
       const dailyBreakDisp = document.getElementById('daily-break-display');
@@ -4993,9 +5082,152 @@
               class="px-4 py-2.5 rounded-xl text-sm font-bold min-h-[42px] transition ${timerSubMode === 'test' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
               Test Kronometresi
             </button>
+            <button type="button" data-timer-submode="pomodoro"
+              class="px-4 py-2.5 rounded-xl text-sm font-bold min-h-[42px] transition ${timerSubMode === 'pomodoro' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+              🐢 Pomodoro
+            </button>
           </div>
 
-          ${timerSubMode === 'daily' ? `
+          ${(timerSubMode === 'exam' || timerSubMode === 'test') ? `
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 ${timerSubMode === 'exam' ? 'md:grid-cols-2' : ''} gap-3.5">
+              <div class="p-3 rounded-xl bg-rose-50/50 border border-rose-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="setting-critical-q-sec" class="text-xs font-extrabold text-rose-900">Kritik Soru Uyarı Eşiği</label>
+                  <span class="text-[11px] font-bold text-rose-700">${formatCriticalLabel()}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${[60, 90, 120, 150, 180].map(sec => `
+                    <button type="button" data-set-crit-sec="${sec}"
+                      class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${Number(state.criticalQuestionSeconds || 120) === sec ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-rose-50'}">
+                      ${sec >= 60 && sec % 60 === 0 ? `${sec / 60} dk` : `${sec} sn`}
+                    </button>
+                  `).join('')}
+                  <input id="setting-critical-q-sec" type="number" min="30" max="600" value="${Number(state.criticalQuestionSeconds || 120)}"
+                    class="w-20 px-2 py-1 rounded-lg border border-rose-300 text-xs font-extrabold bg-white text-center ml-auto" title="Özel saniye" />
+                  <span class="text-[11px] font-semibold text-slate-500">sn</span>
+                </div>
+              </div>
+              ${timerSubMode === 'exam' ? `
+                <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="setting-brans-mins" class="text-xs font-extrabold text-indigo-900">Branş Denemesi Süresi</label>
+                    <span class="text-[11px] font-bold text-indigo-700">${getBransTimerMinutes()} dk</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${[20, 30, 40, 50, 60].map(m => `
+                      <button type="button" data-set-brans-min="${m}"
+                        class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${getBransTimerMinutes() === m ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50'}">
+                        ${m} dk
+                      </button>
+                    `).join('')}
+                    <input id="setting-brans-mins" type="number" min="10" max="120" value="${getBransTimerMinutes()}"
+                      class="w-20 px-2 py-1 rounded-lg border border-indigo-300 text-xs font-extrabold bg-white text-center ml-auto" title="Özel dakika" />
+                    <span class="text-[11px] font-semibold text-slate-500">dk</span>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          ${timerSubMode === 'pomodoro' ? (() => {
+            const p = state.pomodoro || { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0, selectedCellKey: '' };
+            const remMs = getPomodoroRemainingMs();
+            const targetMs = Math.max(1, getPomodoroTargetMs());
+            const pct = Math.min(100, Math.max(0, (getPomodoroElapsedMs() / targetMs) * 100));
+            const phaseInfo = p.phase === 'break'
+              ? { label: '☕ Kısa Mola', badge: 'bg-sky-100 text-sky-800', bar: 'bg-sky-500' }
+              : (p.phase === 'long_break'
+                  ? { label: '🌿 Uzun Mola', badge: 'bg-emerald-100 text-emerald-800', bar: 'bg-emerald-500' }
+                  : { label: '🎯 Odaklanma Turu', badge: 'bg-rose-100 text-rose-800', bar: 'bg-rose-600' });
+            const pWeekKey = normalizePlannerWeekStart(todayIso);
+            const pGrid = (state.plannerData || {})[pWeekKey] || {};
+            const pDays = getWeekDayDates(pWeekKey);
+            const todayPlanDay = pDays.find(d => d.isoDate === todayIso);
+            const plannerOptions = [];
+            if (todayPlanDay) {
+              Object.entries(pGrid).forEach(([cKey, cVal]) => {
+                if (cKey.startsWith('genel-deneme__') || !cVal || !cVal.text) return;
+                const [sId, dStr] = cKey.split('__');
+                if (Number(dStr) !== todayPlanDay.idx) return;
+                const subObj = PLANNER_TRIAL_ROWS.find(r => r.id === sId) || getSubject(sId);
+                const mins = Number(cVal.minutes || estimateTopicMinutes(sId, cVal.text));
+                plannerOptions.push({
+                  key: cKey,
+                  done: Boolean(cVal.done),
+                  minutes: mins,
+                  label: `${subObj ? subObj.shortName : sId}: ${cVal.text} (${mins} dk)`
+                });
+              });
+            }
+            const selectedOpt = plannerOptions.find(o => o.key === (p.selectedCellKey || ''));
+            return `
+              <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm text-center space-y-6">
+                <div class="max-w-xl mx-auto p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-left space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="pomo-planner-task-select" class="text-xs font-extrabold text-slate-700">Bugünkü Ders Programından Seç (${todayPlanDay ? todayPlanDay.name : 'Bugün'})</label>
+                    ${selectedOpt && !selectedOpt.done ? `
+                      <button type="button" id="btn-pomo-mark-done"
+                        class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
+                        ✓ Programda Bitti İşaretle
+                      </button>
+                    ` : (selectedOpt && selectedOpt.done ? `<span class="text-[11px] font-bold text-emerald-700">✓ Programda tamamlandı</span>` : '')}
+                  </div>
+                  <select id="pomo-planner-task-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold bg-white min-h-[40px]">
+                    <option value="">Serbest Çalışma (Ders Programı Dışı)</option>
+                    ${plannerOptions.map(o => `
+                      <option value="${escapeHtml(o.key)}" ${p.selectedCellKey === o.key ? 'selected' : ''}>${o.done ? '✓ ' : ''}${escapeHtml(o.label)}</option>
+                    `).join('')}
+                  </select>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                  <span class="px-3 py-1 rounded-full text-xs font-extrabold ${phaseInfo.badge}">${phaseInfo.label}</span>
+                  <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">🐢 ${Number(p.completedCycles || 0)} Tur Tamamlandı</span>
+                </div>
+
+                <div>
+                  <p id="pomodoro-timer-display" class="text-6xl sm:text-7xl font-extrabold tracking-tight text-slate-900 font-mono">${formatMsToMS(remMs)}</p>
+                  <div class="max-w-md mx-auto mt-4 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div id="pomodoro-progress-bar" class="h-full transition-all duration-300 ${phaseInfo.bar}" style="width: ${pct.toFixed(1)}%"></div>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-2">Odak turunu başlattığında Günlük Çalışma Kronometresi otomatik başlar; durdurduğunda veya mola başladığında otomatik durur.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                  <button type="button" id="btn-pomo-toggle"
+                    class="px-6 py-3 rounded-2xl ${p.running ? 'bg-slate-800 hover:bg-slate-900' : 'bg-rose-600 hover:bg-rose-700'} text-white text-sm font-bold min-h-[48px] flex items-center gap-2 shadow-sm">
+                    <i data-lucide="${p.running ? 'pause' : 'play'}" class="w-4 h-4"></i>
+                    <span>${p.running ? 'Duraklat' : 'Başlat'}</span>
+                  </button>
+                  <button type="button" id="btn-pomo-skip"
+                    class="px-5 py-3 rounded-2xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-bold min-h-[48px] flex items-center gap-1.5">
+                    <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                    <span>${p.phase === 'focus' ? 'Molaya Geç' : 'Odağa Geç'}</span>
+                  </button>
+                  <button type="button" id="btn-pomo-reset"
+                    class="px-5 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold min-h-[48px]">
+                    Sıfırla
+                  </button>
+                </div>
+
+                <!-- Kişisel Pomodoro Süre Ayarı -->
+                <div class="pt-5 border-t border-slate-100 max-w-xl mx-auto">
+                  <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
+                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
+                      <span>Odak (dk):</span>
+                      <input id="pomo-focus-mins" type="number" min="1" max="180" value="${Number(p.focusMins || 25)}"
+                        class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 text-center font-bold bg-white" />
+                    </label>
+                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
+                      <span>Kısa Mola (dk):</span>
+                      <input id="pomo-break-mins" type="number" min="1" max="60" value="${Number(p.breakMins || 5)}"
+                        class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 text-center font-bold bg-white" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            `;
+          })() : (timerSubMode === 'daily' ? `
             <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm text-center space-y-6">
               <div>
                 <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Bugünkü Hedef: ${targetHrs} Saat</span>
@@ -5268,7 +5500,7 @@
                 ` : ''}
               </div>
             `;
-          })())}
+          })()))}
         </div>
       `;
     }
@@ -5607,48 +5839,6 @@
                   <option value="esit_agirlik" ${tr === 'esit_agirlik' ? 'selected' : ''}>Eşit Ağırlık (EA)</option>
                   <option value="sozel" ${tr === 'sozel' ? 'selected' : ''}>Sözel (SÖZ)</option>
                 </select>
-              </div>
-            </div>
-          </div>
-
-          <!-- 1b. Kronometre & Hedef Süreler -->
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <div>
-              <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500">Kronometre &amp; Hedef Süreler</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Test ve Deneme kronometrelerindeki kritik soru uyarısını ve branş deneme süresini özelleştir</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="p-3.5 rounded-xl bg-rose-50/50 border border-rose-200 space-y-2.5">
-                <label for="setting-critical-q-sec" class="block text-xs font-extrabold text-rose-900">Kritik Soru Uyarı Eşiği (Saniye)</label>
-                <div class="flex flex-wrap gap-1.5">
-                  ${[60, 90, 120, 150, 180].map(sec => `
-                    <button type="button" data-set-crit-sec="${sec}"
-                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${Number(state.criticalQuestionSeconds || 120) === sec ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-rose-50'}">
-                      ${sec >= 60 && sec % 60 === 0 ? `${sec / 60} dk (${sec}sn)` : `${sec} sn`}
-                    </button>
-                  `).join('')}
-                </div>
-                <div class="flex items-center gap-2">
-                  <input id="setting-critical-q-sec" type="number" min="30" max="600" value="${Number(state.criticalQuestionSeconds || 120)}"
-                    class="w-28 px-3 py-2 rounded-xl border border-rose-300 text-sm font-extrabold bg-white" />
-                  <span class="text-xs font-semibold text-slate-600">saniye (Şu an: <strong>${formatCriticalLabel()}</strong>)</span>
-                </div>
-              </div>
-              <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
-                <label for="setting-brans-mins" class="block text-xs font-extrabold text-indigo-900">Branş Denemesi Süresi (Dakika)</label>
-                <div class="flex flex-wrap gap-1.5">
-                  ${[20, 30, 40, 50, 60].map(m => `
-                    <button type="button" data-set-brans-min="${m}"
-                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${getBransTimerMinutes() === m ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50'}">
-                      ${m} dk
-                    </button>
-                  `).join('')}
-                </div>
-                <div class="flex items-center gap-2">
-                  <input id="setting-brans-mins" type="number" min="10" max="120" value="${getBransTimerMinutes()}"
-                    class="w-28 px-3 py-2 rounded-xl border border-indigo-300 text-sm font-extrabold bg-white" />
-                  <span class="text-xs font-semibold text-slate-600">dakika</span>
-                </div>
               </div>
             </div>
           </div>
@@ -6869,16 +7059,89 @@
             return true;
           });
 
+          // Günlük Rutin tablosundan gün bazlı ders tercihlerini oku
+          const weekDaysList = getWeekDayDates(weekKey);
+          const dayPrefSubs = [new Set(), new Set(), new Set(), new Set(), new Set(), new Set(), new Set()];
+          const dayRoutineLabels = [];
+          function extractRoutineSubjectIds(rawText) {
+            const t = String(rawText || '').toLocaleLowerCase('tr-TR');
+            const found = [];
+            const hasTyt = t.includes('tyt');
+            const hasAyt = t.includes('ayt');
+            if (t.includes('fizik')) {
+              if (hasAyt && !hasTyt) found.push('ayt-fizik');
+              else if (hasTyt && !hasAyt) found.push('tyt-fen');
+              else found.push('ayt-fizik', 'tyt-fen');
+            }
+            if (t.includes('kimya')) {
+              if (hasAyt && !hasTyt) found.push('ayt-kimya');
+              else if (hasTyt && !hasAyt) found.push('tyt-fen');
+              else found.push('ayt-kimya', 'tyt-fen');
+            }
+            if (t.includes('biyoloji')) {
+              if (hasAyt && !hasTyt) found.push('ayt-biyoloji');
+              else if (hasTyt && !hasAyt) found.push('tyt-fen');
+              else found.push('ayt-biyoloji', 'tyt-fen');
+            }
+            if (t.includes('matematik') || /\bmat\b/.test(t)) {
+              if (hasAyt && !hasTyt) found.push('ayt-matematik');
+              else if (hasTyt && !hasAyt) found.push('tyt-matematik');
+              else found.push('tyt-matematik', 'ayt-matematik');
+            }
+            if (t.includes('problem')) found.push('tyt-problemler', 'tyt-matematik');
+            if (t.includes('geometri') || /\bgeo\b/.test(t)) found.push('geometri');
+            if (t.includes('türkçe') || t.includes('turkce') || t.includes('paragraf') || t.includes('dil bilgisi')) found.push('tyt-turkce');
+            if (t.includes('fen')) found.push('tyt-fen', 'ayt-fizik', 'ayt-kimya', 'ayt-biyoloji');
+            if (t.includes('sosyal')) found.push('tyt-sosyal');
+            if (t.includes('edebiyat')) found.push('ayt-edebiyat');
+            if (t.includes('tarih')) {
+              if (hasAyt && !hasTyt) found.push('ayt-tarih1', 'ayt-tarih2');
+              else if (hasTyt && !hasAyt) found.push('tyt-sosyal');
+              else found.push('ayt-tarih1', 'ayt-tarih2', 'tyt-sosyal');
+            }
+            if (t.includes('coğrafya') || t.includes('cografya')) {
+              if (hasAyt && !hasTyt) found.push('ayt-cografya1', 'ayt-cografya2');
+              else if (hasTyt && !hasAyt) found.push('tyt-sosyal');
+              else found.push('ayt-cografya1', 'ayt-cografya2', 'tyt-sosyal');
+            }
+            if (t.includes('felsefe')) found.push('ayt-felsefe', 'tyt-sosyal');
+            if (t.includes('din')) found.push('ayt-din', 'tyt-sosyal');
+            return found;
+          }
+          weekDaysList.forEach((wd, dIdx) => {
+            const rt = (state.dailyRoutines || {})[wd.isoDate];
+            if (!rt || !Array.isArray(rt.blocks)) return;
+            rt.blocks.forEach(b => {
+              if (b.type !== 'etut' && b.type !== 'deneme') return;
+              const matched = extractRoutineSubjectIds((b.title || '') + ' ' + (b.note || ''));
+              matched.forEach(sid => dayPrefSubs[dIdx].add(sid));
+            });
+            if (dayPrefSubs[dIdx].size > 0) {
+              const names = Array.from(dayPrefSubs[dIdx]).slice(0, 2).map(id => getSubject(id).shortName).join('/');
+              dayRoutineLabels.push(`${wd.name.slice(0, 3)}: ${names}`);
+            }
+          });
+          function sortDaysWithRoutine(eligibleDays, subjectId, preferLightHeavy = false) {
+            return eligibleDays.slice().sort((a, b) => {
+              const aMatch = dayPrefSubs[a].has(subjectId) ? 0 : (dayPrefSubs[a].size === 0 ? 1 : 2);
+              const bMatch = dayPrefSubs[b].has(subjectId) ? 0 : (dayPrefSubs[b].size === 0 ? 1 : 2);
+              if (aMatch !== bMatch) return aMatch - bMatch;
+              if (preferLightHeavy && dayHeavyCount[a] !== dayHeavyCount[b]) return dayHeavyCount[a] - dayHeavyCount[b];
+              return dayMinutes[a] - dayMinutes[b];
+            });
+          }
+
           const bransTrials = getTrackBransTrials();
           let added = 0;
           let addedBrans = 0;
           let addedPractice = 0;
           let addedSpaced = 0;
+          let routineMatchedCount = 0;
           const trialSlotIds = ['trial-slot-1', 'trial-slot-2', 'trial-slot-3', 'trial-slot-4'];
 
           for (const bt of bransTrials) {
             if (existingTopics.has(bt.topic)) continue;
-            const sortedDays = activeDays.slice().sort((a, b) => dayMinutes[a] - dayMinutes[b]);
+            const sortedDays = sortDaysWithRoutine(activeDays, bt.subjectId, false);
             let placed = false;
             for (const dIdx of sortedDays) {
               if (dayMinutes[dIdx] >= targetMins) continue;
@@ -6938,10 +7201,7 @@
             const mins = estimateTopicMinutes(item.subjectId, item.topic);
             const isHeavy = heavySubIds.has(item.subjectId);
             const eligibleDays = activeDays.filter(d => d >= pCheck.minDay);
-            const sortedDays = eligibleDays.slice().sort((a, b) => {
-              if (isHeavy && dayHeavyCount[a] !== dayHeavyCount[b]) return dayHeavyCount[a] - dayHeavyCount[b];
-              return dayMinutes[a] - dayMinutes[b];
-            });
+            const sortedDays = sortDaysWithRoutine(eligibleDays, item.subjectId, isHeavy);
             let placed = false;
             for (const dIdx of sortedDays) {
               if (dayMinutes[dIdx] >= targetMins) continue;
@@ -6959,6 +7219,7 @@
                 dayMinutes[dIdx] += mins;
                 if (isHeavy) dayHeavyCount[dIdx] += 1;
                 added++;
+                if (dayPrefSubs[dIdx].has(item.subjectId)) routineMatchedCount++;
                 if (item.isPractice) addedPractice++;
                 if (item.isSpacedRepeat) addedSpaced++;
                 placed = true;
@@ -6996,7 +7257,7 @@
             if (pCheck.blocked) continue;
             const mins = estimateTopicMinutes(item.subjectId, item.topic);
             const eligibleDays = activeDays.filter(d => d >= pCheck.minDay);
-            const sortedDays = eligibleDays.slice().sort((a, b) => dayMinutes[a] - dayMinutes[b]);
+            const sortedDays = sortDaysWithRoutine(eligibleDays, item.subjectId, false);
             if (sortedDays.length === 0 || dayMinutes[sortedDays[0]] >= targetMins - 15) continue;
             for (const dIdx of sortedDays) {
               if (dayMinutes[dIdx] >= targetMins - 15) continue;
@@ -7012,6 +7273,7 @@
                 scheduledTopicDay[`${item.subjectId}::${rawName}`] = dIdx;
                 dayMinutes[dIdx] += mins;
                 added++;
+                if (dayPrefSubs[dIdx].has(item.subjectId)) routineMatchedCount++;
                 if (item.isPractice) addedPractice++;
                 if (item.isSpacedRepeat) addedSpaced++;
                 break;
@@ -7026,6 +7288,9 @@
           if (skippedPrevCount > 0) bullets.push(`Önceki haftada yer alan ${skippedPrevCount} konu tekrar edilmemesi için bu haftaya yığılmadı.`);
           if (lightenedMode) bullets.push(`Geçen haftaki tamamlanma oranı %${Math.round(prevCompletionRate * 100)} olduğu için yeni konular hafifletilip günlük ${Number(state.dailyTargetHours || 9)} saat hedefine göre dengelendi.`);
           if (prereqInjectedCount > 0) bullets.push(`Ön koşul zinciri korundu: ${prereqInjectedCount} temel konu bağlantılı konularından önce yerleştirildi (${prereqExamples.slice(0, 2).join(', ')}).`);
+          if (dayRoutineLabels.length > 0 && routineMatchedCount > 0) {
+            bullets.push(`Günlük Rutin tablosundaki ders tercihlerin (${dayRoutineLabels.slice(0, 4).join(', ')}) dikkate alınarak ${routineMatchedCount} çalışma ilgili günlere yerleştirildi.`);
+          }
           bullets.push('Ağır sayısal/fen dersleri aynı güne en fazla 2 blok gelecek şekilde dengelendi.');
           state.plannerAiSummary = { weekKey, createdAt: Date.now(), bullets };
 
@@ -7534,6 +7799,62 @@
           renderApp();
           return;
         }
+        if (e.target.closest('#btn-pomo-toggle')) {
+          unlockKeklikAudio();
+          const p = state.pomodoro || (state.pomodoro = { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 });
+          const now = Date.now();
+          if (p.running) {
+            p.accumulatedMs += (now - p.startedAt);
+            p.running = false;
+            pauseDailyTimerIfRunning(now);
+          } else {
+            p.startedAt = now;
+            p.running = true;
+            if (p.phase === 'focus') {
+              startDailyTimerIfPaused(now);
+            }
+          }
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-pomo-reset')) {
+          const p = state.pomodoro || (state.pomodoro = { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 });
+          pauseDailyTimerIfRunning(Date.now());
+          p.running = false;
+          p.startedAt = 0;
+          p.accumulatedMs = 0;
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-pomo-skip')) {
+          advancePomodoroPhase(false);
+          return;
+        }
+        if (e.target.closest('#btn-pomo-mark-done')) {
+          const p = state.pomodoro || {};
+          const cKey = p.selectedCellKey;
+          if (!cKey) return;
+          const wKey = normalizePlannerWeekStart(getLocalTodayIso());
+          const cell = ((state.plannerData || {})[wKey] || {})[cKey];
+          if (cell) {
+            cell.done = true;
+            const [sId] = cKey.split('__');
+            if (cell.text && sId) {
+              const cleanName = cell.text.replace(/ \((14 Gün Tekrarı|2\. Tekrar)\)$/, '');
+              const tKey = getTopicKey(sId, cleanName);
+              if (state.topicMeta && state.topicMeta[tKey] && state.topicMeta[tKey].status === 'studying') {
+                state.topicMeta[tKey].status = 'done';
+                state.topicMeta[tKey].doneAt = getLocalTodayIso();
+              }
+            }
+            saveState();
+            renderApp();
+            showToast('Ders Programındaki çalışma tamamlandı olarak işaretlendi!');
+          }
+          return;
+        }
         if (e.target.closest('#btn-daily-toggle')) {
           const dt = state.dailyTimer || { running: false, startedAt: 0, accumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [] };
           if (!dt.breaks) dt.breaks = [];
@@ -7924,6 +8245,49 @@
         if (e.target.id === 'test-timer-topic-select') {
           if (!state.testTimer) state.testTimer = { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: 'tyt-turkce', topicNote: '', laps: [], activeLapIndex: null };
           state.testTimer.topicNote = e.target.value || '';
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'pomo-planner-task-select') {
+          const p = state.pomodoro || (state.pomodoro = { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 });
+          const cKey = e.target.value || '';
+          p.selectedCellKey = cKey;
+          if (cKey) {
+            const wKey = normalizePlannerWeekStart(getLocalTodayIso());
+            const cell = ((state.plannerData || {})[wKey] || {})[cKey];
+            if (cell) {
+              const [sId] = cKey.split('__');
+              const mins = Number(cell.minutes || estimateTopicMinutes(sId, cell.text || ''));
+              if (mins > 0) {
+                pauseDailyTimerIfRunning(Date.now());
+                p.focusMins = mins;
+                p.phase = 'focus';
+                p.running = false;
+                p.startedAt = 0;
+                p.accumulatedMs = 0;
+                showToast(`Pomodoro süresi programdaki ${mins} dk ile eşitlendi!`);
+              }
+            }
+          }
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'pomo-focus-mins') {
+          const v = Math.max(5, Math.min(120, Number(e.target.value || 25)));
+          const p = state.pomodoro || (state.pomodoro = { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 });
+          p.focusMins = v;
+          if (!p.running && p.phase === 'focus') p.accumulatedMs = 0;
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'pomo-break-mins') {
+          const v = Math.max(1, Math.min(45, Number(e.target.value || 5)));
+          const p = state.pomodoro || (state.pomodoro = { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 });
+          p.breakMins = v;
+          if (!p.running && p.phase !== 'focus') p.accumulatedMs = 0;
           saveState();
           renderApp();
           return;
