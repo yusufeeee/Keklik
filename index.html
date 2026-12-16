@@ -1753,6 +1753,7 @@
     let genelTopicSubjectFilter = 'all';
     let activePlannerCell = null;
     let plannerSubTab = 'weekly';
+    let plannerDragMode = 'move';
     let routineSelectedDate = '';
     let activeRoutineModal = null;
     let testFinishPanelOpen = false;
@@ -4174,6 +4175,17 @@
             <span>Günlük Rutin (Saatlik Tablo)</span>
           </button>
         </div>
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200" title="Kartları başka güne sürüklerken taşınsın mı kopyalansın mı?">
+          <span class="text-[11px] font-bold text-slate-500 px-2">Sürükle:</span>
+          <button type="button" data-set-drag-mode="move"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${plannerDragMode === 'move' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+            Taşı
+          </button>
+          <button type="button" data-set-drag-mode="copy"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${plannerDragMode === 'copy' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+            Kopyala
+          </button>
+        </div>
       `;
     }
 
@@ -4300,7 +4312,7 @@
                             .sort((a, b) => (parseTimeToMins(a.start) ?? 0) - (parseTimeToMins(b.start) ?? 0));
                           const isTod = d.isoDate === todayIso;
                           return `
-                            <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top ${isTod ? 'bg-indigo-50/20' : ''}">
+                            <td data-drop-routine-slot="${d.isoDate}__${h}" class="p-1.5 border-r last:border-r-0 border-slate-200 align-top transition ${isTod ? 'bg-indigo-50/20' : ''}">
                               ${slotBlocks.length ? `
                                 <div class="space-y-1.5">
                                   ${slotBlocks.map(b => {
@@ -4310,8 +4322,8 @@
                                     const eM = parseTimeToMins(b.end);
                                     const isActiveNow = isTod && sM !== null && eM !== null && nowMins >= sM && nowMins < eM;
                                     return `
-                                      <div data-open-routine-cell="${d.isoDate}__${h}__${b.id}"
-                                        class="w-full p-2 rounded-xl border text-left cursor-pointer transition ${
+                                      <div draggable="true" data-drag-routine-block="${d.isoDate}__${b.id}" data-open-routine-cell="${d.isoDate}__${h}__${b.id}"
+                                        class="w-full p-2 rounded-xl border text-left cursor-grab active:cursor-grabbing transition ${
                                           isActiveNow
                                             ? 'border-indigo-500 bg-indigo-50/80 ring-2 ring-indigo-400/40'
                                             : (b.done ? 'bg-emerald-500/20 border-emerald-400/60 opacity-85' : tInfo.card)
@@ -4704,13 +4716,14 @@
                           return `
                             <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top">
                               <div
+                                ${cell && cell.text ? `draggable="true" data-drag-planner-cell="${cellKey}" data-drag-sub="${sub.id}" data-drag-day="${d.idx}"` : ''}
                                 data-open-planner-cell="${cellKey}"
                                 data-drop-planner-cell="${cellKey}"
                                 data-drop-sub="${sub.id}"
                                 data-drop-day="${d.idx}"
                                 data-planner-sub="${sub.id}"
                                 data-planner-day="${d.name}"
-                                class="w-full min-h-[78px] p-2 rounded-xl text-left transition flex flex-col justify-between border cursor-pointer ${
+                                class="w-full min-h-[78px] p-2 rounded-xl text-left transition flex flex-col justify-between border ${cell && cell.text ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                                   cell && cell.text
                                     ? (cell.done
                                         ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-950'
@@ -6774,6 +6787,13 @@
           return;
         }
 
+        const dragModeBtn = e.target.closest('[data-set-drag-mode]');
+        if (dragModeBtn) {
+          plannerDragMode = dragModeBtn.dataset.setDragMode === 'copy' ? 'copy' : 'move';
+          renderApp();
+          showToast(plannerDragMode === 'copy' ? 'Sürükleme modu: Kopyala (Ctrl/Alt ile de kopyalayabilirsin)' : 'Sürükleme modu: Taşı');
+          return;
+        }
         const subTabBtn = e.target.closest('[data-planner-subtab]');
         if (subTabBtn) {
           plannerSubTab = subTabBtn.dataset.plannerSubtab;
@@ -8365,72 +8385,295 @@
       });
 
       let draggedRecPayload = null;
+      let draggedPlannerCellPayload = null;
+      let draggedRoutineBlockPayload = null;
+      let dragPaintCopiedCount = 0;
+      let dragRoutineVisitedSlots = new Set();
       const appContentEl = document.getElementById('app-content');
-      appContentEl.addEventListener('dragstart', (e) => {
-        const card = e.target.closest('[data-drag-rec-sub]');
-        if (!card) return;
-        draggedRecPayload = {
-          subjectId: card.dataset.dragRecSub,
-          topic: card.dataset.dragRecTopic,
-          kind: card.dataset.dragRecKind || 'konu'
-        };
-        if (e.dataTransfer) {
-          e.dataTransfer.effectAllowed = 'copy';
-          e.dataTransfer.setData('text/plain', draggedRecPayload.topic || '');
+      appContentEl.addEventListener('dragenter', (e) => {
+        if (!draggedRecPayload && !draggedPlannerCellPayload && !draggedRoutineBlockPayload) return;
+        if (e.target.closest('[data-drop-planner-cell], [data-drop-routine-slot]')) {
+          e.preventDefault();
         }
-        card.classList.add('opacity-60');
       });
-      appContentEl.addEventListener('dragend', (e) => {
-        const card = e.target.closest('[data-drag-rec-sub]');
-        if (card) card.classList.remove('opacity-60');
-        document.querySelectorAll('.keklik-drop-highlight').forEach(el => el.classList.remove('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50'));
-        draggedRecPayload = null;
-      });
-      appContentEl.addEventListener('dragover', (e) => {
-        if (!draggedRecPayload) return;
-        const dropCell = e.target.closest('[data-drop-planner-cell]');
-        if (!dropCell) return;
-        e.preventDefault();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-        const dIdx = dropCell.dataset.dropDay;
-        const targetBtn = document.querySelector(`[data-drop-planner-cell="${draggedRecPayload.subjectId}__${dIdx}"]`) || dropCell;
-        document.querySelectorAll('.keklik-drop-highlight').forEach(el => {
-          if (el !== targetBtn) el.classList.remove('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
-        });
-        targetBtn.classList.add('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
-      });
-      appContentEl.addEventListener('drop', (e) => {
-        if (!draggedRecPayload) return;
-        const dropCell = e.target.closest('[data-drop-planner-cell]');
-        if (!dropCell) return;
-        e.preventDefault();
-        const dIdx = dropCell.dataset.dropDay;
-        const weekKey = normalizePlannerWeekStart(state.plannerStartDate);
-        if (!state.plannerData[weekKey]) state.plannerData[weekKey] = {};
-        const targetCellKey = `${draggedRecPayload.subjectId}__${dIdx}`;
-        const existing = state.plannerData[weekKey][targetCellKey];
-        if (existing && existing.text) {
-          showToast('Bu günde o ders için zaten kayıt var; düzenlemek için hücreye tıkla.');
-          draggedRecPayload = null;
-          renderApp();
+      appContentEl.addEventListener('dragstart', (e) => {
+        const recCard = e.target.closest('[data-drag-rec-sub]');
+        if (recCard) {
+          draggedRecPayload = {
+            subjectId: recCard.dataset.dragRecSub,
+            topic: recCard.dataset.dragRecTopic,
+            kind: recCard.dataset.dragRecKind || 'konu'
+          };
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('text/plain', draggedRecPayload.topic || '');
+          }
+          recCard.classList.add('opacity-60');
           return;
         }
-        const mins = estimateTopicMinutes(draggedRecPayload.subjectId, draggedRecPayload.topic);
-        state.plannerData[weekKey][targetCellKey] = {
-          text: draggedRecPayload.topic,
-          minutes: mins,
-          kind: draggedRecPayload.kind,
-          done: false,
-          aiAdded: true
-        };
-        const cellDays = getWeekDayDates(weekKey);
-        if (cellDays[Number(dIdx)] && cellDays[Number(dIdx)].isoDate <= getLocalTodayIso()) {
-          markTopicAsStudying(draggedRecPayload.subjectId, draggedRecPayload.topic);
+        const pCard = e.target.closest('[data-drag-planner-cell]');
+        if (pCard) {
+          dragPaintCopiedCount = 0;
+        dragRoutineVisitedSlots.clear();
+          draggedPlannerCellPayload = {
+            cellKey: pCard.dataset.dragPlannerCell,
+            subId: pCard.dataset.dragSub,
+            dayIdx: pCard.dataset.dragDay
+          };
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', pCard.dataset.dragPlannerCell || '');
+          }
+          pCard.classList.add('opacity-60');
+          return;
         }
+        const rtCard = e.target.closest('[data-drag-routine-block]');
+        if (rtCard) {
+          dragPaintCopiedCount = 0;
+          const [iso, blockId] = rtCard.dataset.dragRoutineBlock.split('__');
+          const srcR = getRoutineForDate(iso);
+          const srcB = (srcR.blocks || []).find(b => b.id === blockId);
+          const srcH = srcB ? Math.floor((parseTimeToMins(srcB.start) ?? 0) / 60) : 0;
+          dragRoutineVisitedSlots = new Set([`${iso}__${srcH}`]);
+          draggedRoutineBlockPayload = { iso, blockId, srcBlock: srcB ? { ...srcB } : null };
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', blockId || '');
+          }
+          rtCard.classList.add('opacity-60');
+        }
+      });
+      appContentEl.addEventListener('dragend', (e) => {
+        const el = e.target.closest('[data-drag-rec-sub], [data-drag-planner-cell], [data-drag-routine-block]');
+        if (el) el.classList.remove('opacity-60');
+        document.querySelectorAll('.keklik-drop-highlight').forEach(node => node.classList.remove('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50'));
+        const copied = dragPaintCopiedCount;
+        dragPaintCopiedCount = 0;
         draggedRecPayload = null;
-        saveState();
-        renderApp();
-        showToast('Konu sürüklenerek programa eklendi!');
+        draggedPlannerCellPayload = null;
+        draggedRoutineBlockPayload = null;
+        if (copied > 0) {
+          saveState();
+          renderApp();
+          showToast(`${copied} güne kopyalandı!`);
+        }
+      });
+      appContentEl.addEventListener('dragover', (e) => {
+        if (draggedRecPayload) {
+          const dropCell = e.target.closest('[data-drop-planner-cell]');
+          if (!dropCell) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          const dIdx = dropCell.dataset.dropDay;
+          const targetBtn = document.querySelector(`[data-drop-planner-cell="${draggedRecPayload.subjectId}__${dIdx}"]`) || dropCell;
+          document.querySelectorAll('.keklik-drop-highlight').forEach(el => {
+            if (el !== targetBtn) el.classList.remove('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+          });
+          targetBtn.classList.add('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+          return;
+        }
+        if (draggedPlannerCellPayload) {
+          const dropCell = e.target.closest('[data-drop-planner-cell]');
+          if (!dropCell) return;
+          e.preventDefault();
+          if (dragPaintCopiedCount > 0) {
+            const copied = dragPaintCopiedCount;
+            dragPaintCopiedCount = 0;
+            draggedPlannerCellPayload = null;
+            saveState();
+            renderApp();
+            showToast(`${copied} güne kopyalandı!`);
+            return;
+          }
+          const isCopy = plannerDragMode === 'copy' || e.ctrlKey || e.altKey;
+          if (e.dataTransfer) e.dataTransfer.dropEffect = isCopy ? 'copy' : 'move';
+          const dIdx = dropCell.dataset.dropDay;
+          const isSrcTrial = draggedPlannerCellPayload.subId.startsWith('trial-slot-');
+          const isDstTrial = (dropCell.dataset.dropSub || '').startsWith('trial-slot-');
+          const targetSub = (isSrcTrial && isDstTrial) ? dropCell.dataset.dropSub : draggedPlannerCellPayload.subId;
+          const targetCellKey = `${targetSub}__${dIdx}`;
+          const targetBtn = document.querySelector(`[data-drop-planner-cell="${targetCellKey}"]`) || dropCell;
+          if (isCopy && targetCellKey !== draggedPlannerCellPayload.cellKey) {
+            const weekKey = normalizePlannerWeekStart(state.plannerStartDate);
+            if (!state.plannerData[weekKey]) state.plannerData[weekKey] = {};
+            const grid = state.plannerData[weekKey];
+            const srcItem = grid[draggedPlannerCellPayload.cellKey];
+            if (srcItem && srcItem.text && (!grid[targetCellKey] || !grid[targetCellKey].text)) {
+              grid[targetCellKey] = { ...srcItem, done: false };
+              dragPaintCopiedCount++;
+              const cellDays = getWeekDayDates(weekKey);
+              if (cellDays[Number(dIdx)] && cellDays[Number(dIdx)].isoDate <= getLocalTodayIso()) {
+                markTopicAsStudying(targetSub, srcItem.text);
+              }
+              targetBtn.classList.add('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+            }
+          } else {
+            document.querySelectorAll('.keklik-drop-highlight').forEach(el => {
+              if (el !== targetBtn) el.classList.remove('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+            });
+            targetBtn.classList.add('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+          }
+          return;
+        }
+        if (draggedRoutineBlockPayload) {
+          const dropSlot = e.target.closest('[data-drop-routine-slot]');
+          if (!dropSlot) return;
+          e.preventDefault();
+          if (dragPaintCopiedCount > 0) {
+            const copied = dragPaintCopiedCount;
+            dragPaintCopiedCount = 0;
+            dragRoutineVisitedSlots.clear();
+            draggedRoutineBlockPayload = null;
+            saveState();
+            renderApp();
+            showToast(`${copied} saate/güne kopyalandı!`);
+            return;
+          }
+          const isCopy = plannerDragMode === 'copy' || e.ctrlKey || e.altKey;
+          if (e.dataTransfer) e.dataTransfer.dropEffect = isCopy ? 'copy' : 'move';
+          const slotKey = dropSlot.dataset.dropRoutineSlot;
+          if (isCopy && draggedRoutineBlockPayload.srcBlock && !dragRoutineVisitedSlots.has(slotKey)) {
+            dragRoutineVisitedSlots.add(slotKey);
+            const [targetIso, targetHourStr] = slotKey.split('__');
+            const targetHour = Number(targetHourStr);
+            const srcB = draggedRoutineBlockPayload.srcBlock;
+            const oldStartMins = parseTimeToMins(srcB.start) ?? (targetHour * 60);
+            const durMins = Math.max(10, calcBlockMinutes(srcB.start, srcB.end) || 60);
+            const newStartMins = targetHour * 60 + (oldStartMins % 60);
+            const newEndMins = Math.min(23 * 60 + 59, newStartMins + durMins);
+            const fmt = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+            const dstRoutine = getRoutineForDate(targetIso);
+            dstRoutine.blocks.push({
+              ...srcB,
+              id: 'rt-' + Date.now() + '-' + dragPaintCopiedCount,
+              start: fmt(newStartMins),
+              end: fmt(newEndMins),
+              done: false
+            });
+            dragPaintCopiedCount++;
+            dropSlot.classList.add('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+          } else if (!isCopy) {
+            document.querySelectorAll('.keklik-drop-highlight').forEach(el => {
+              if (el !== dropSlot) el.classList.remove('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+            });
+            dropSlot.classList.add('keklik-drop-highlight', 'ring-2', 'ring-indigo-500', 'bg-indigo-50');
+          }
+        }
+      });
+      appContentEl.addEventListener('drop', (e) => {
+        if (draggedRecPayload) {
+          const dropCell = e.target.closest('[data-drop-planner-cell]');
+          if (!dropCell) return;
+          e.preventDefault();
+          const dIdx = dropCell.dataset.dropDay;
+          const weekKey = normalizePlannerWeekStart(state.plannerStartDate);
+          if (!state.plannerData[weekKey]) state.plannerData[weekKey] = {};
+          const targetCellKey = `${draggedRecPayload.subjectId}__${dIdx}`;
+          const existing = state.plannerData[weekKey][targetCellKey];
+          if (existing && existing.text) {
+            showToast('Bu günde o ders için zaten kayıt var; düzenlemek için hücreye tıkla.');
+            draggedRecPayload = null;
+            renderApp();
+            return;
+          }
+          const mins = estimateTopicMinutes(draggedRecPayload.subjectId, draggedRecPayload.topic);
+          state.plannerData[weekKey][targetCellKey] = {
+            text: draggedRecPayload.topic,
+            minutes: mins,
+            kind: draggedRecPayload.kind,
+            done: false,
+            aiAdded: true
+          };
+          const cellDays = getWeekDayDates(weekKey);
+          if (cellDays[Number(dIdx)] && cellDays[Number(dIdx)].isoDate <= getLocalTodayIso()) {
+            markTopicAsStudying(draggedRecPayload.subjectId, draggedRecPayload.topic);
+          }
+          draggedRecPayload = null;
+          saveState();
+          renderApp();
+          showToast('Konu sürüklenerek programa eklendi!');
+          return;
+        }
+        if (draggedPlannerCellPayload) {
+          const dropCell = e.target.closest('[data-drop-planner-cell]');
+          if (!dropCell) return;
+          e.preventDefault();
+          const dIdx = dropCell.dataset.dropDay;
+          const isSrcTrial = draggedPlannerCellPayload.subId.startsWith('trial-slot-');
+          const isDstTrial = (dropCell.dataset.dropSub || '').startsWith('trial-slot-');
+          const targetSub = (isSrcTrial && isDstTrial) ? dropCell.dataset.dropSub : draggedPlannerCellPayload.subId;
+          const targetCellKey = `${targetSub}__${dIdx}`;
+          const sourceCellKey = draggedPlannerCellPayload.cellKey;
+          draggedPlannerCellPayload = null;
+          if (targetCellKey === sourceCellKey) {
+            renderApp();
+            return;
+          }
+          const weekKey = normalizePlannerWeekStart(state.plannerStartDate);
+          if (!state.plannerData[weekKey]) state.plannerData[weekKey] = {};
+          const grid = state.plannerData[weekKey];
+          const sourceItem = grid[sourceCellKey];
+          if (!sourceItem || !sourceItem.text) {
+            renderApp();
+            return;
+          }
+          const isCopy = plannerDragMode === 'copy' || e.ctrlKey || e.altKey;
+          const targetItem = grid[targetCellKey];
+          const hadTarget = Boolean(targetItem && targetItem.text);
+          if (isCopy) {
+            grid[targetCellKey] = { ...sourceItem, done: false };
+          } else {
+            if (hadTarget) {
+              grid[sourceCellKey] = targetItem;
+            } else {
+              delete grid[sourceCellKey];
+            }
+            grid[targetCellKey] = sourceItem;
+          }
+          const cellDays = getWeekDayDates(weekKey);
+          if ((!sourceItem.done || isCopy) && cellDays[Number(dIdx)] && cellDays[Number(dIdx)].isoDate <= getLocalTodayIso()) {
+            markTopicAsStudying(targetSub, sourceItem.text);
+          }
+          saveState();
+          renderApp();
+          showToast(isCopy ? 'Çalışma yeni güne kopyalandı!' : (hadTarget ? 'İki günün çalışması yer değiştirildi!' : 'Çalışma yeni güne taşındı!'));
+          return;
+        }
+        if (draggedRoutineBlockPayload) {
+          const dropSlot = e.target.closest('[data-drop-routine-slot]');
+          if (!dropSlot) return;
+          e.preventDefault();
+          const [targetIso, targetHourStr] = dropSlot.dataset.dropRoutineSlot.split('__');
+          const targetHour = Number(targetHourStr);
+          const srcIso = draggedRoutineBlockPayload.iso;
+          const blkId = draggedRoutineBlockPayload.blockId;
+          draggedRoutineBlockPayload = null;
+          const srcRoutine = getRoutineForDate(srcIso);
+          const idx = (srcRoutine.blocks || []).findIndex(b => b.id === blkId);
+          if (idx === -1) {
+            renderApp();
+            return;
+          }
+          const blk = srcRoutine.blocks[idx];
+          const oldStartMins = parseTimeToMins(blk.start) ?? (targetHour * 60);
+          const durMins = Math.max(10, calcBlockMinutes(blk.start, blk.end) || 60);
+          const minuteOffset = oldStartMins % 60;
+          const newStartMins = targetHour * 60 + minuteOffset;
+          const newEndMins = Math.min(23 * 60 + 59, newStartMins + durMins);
+          const fmt = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+          const isCopy = plannerDragMode === 'copy' || e.ctrlKey || e.altKey;
+          const updatedBlk = isCopy
+            ? { ...blk, id: 'rt-' + Date.now(), start: fmt(newStartMins), end: fmt(newEndMins), done: false }
+            : { ...blk, start: fmt(newStartMins), end: fmt(newEndMins) };
+          if (!isCopy) {
+            srcRoutine.blocks.splice(idx, 1);
+          }
+          const dstRoutine = getRoutineForDate(targetIso);
+          dstRoutine.blocks.push(updatedBlk);
+          saveState();
+          renderApp();
+          showToast(isCopy ? 'Rutin bloğu yeni saat/güne kopyalandı!' : 'Rutin bloğu yeni saat/güne taşındı!');
+        }
       });
 
       function updateEndDayModalUi() {
