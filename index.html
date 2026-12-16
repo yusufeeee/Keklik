@@ -425,11 +425,6 @@
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
           <span>Ders Programı</span>
         </button>
-        <button id="btn-routine" type="button"
-          class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
-          <i data-lucide="clock-4" class="w-4 h-4"></i>
-          <span>Günlük Rutin</span>
-        </button>
         <button id="btn-timer" type="button"
           class="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
           <i data-lucide="timer" class="w-4 h-4"></i>
@@ -718,21 +713,14 @@
           <textarea id="planner-cell-text" rows="2" placeholder="Örn: Sayı ve Kesir Problemleri (25 soru)"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="planner-cell-kind" class="block text-xs font-semibold text-slate-700 mb-1">Çalışma Türü</label>
-            <select id="planner-cell-kind" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white min-h-[42px]">
-              <option value="konu">Konu Çalışma</option>
-              <option value="tekrar">Tekrar</option>
-              <option value="soru">Soru Çözme</option>
-              <option value="deneme">Deneme</option>
-            </select>
-          </div>
-          <div>
-            <label for="planner-cell-minutes" class="block text-xs font-semibold text-slate-700 mb-1">Planlanan Süre (Dakika)</label>
-            <input id="planner-cell-minutes" type="number" min="15" max="300" step="5" placeholder="Örn: 60"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm min-h-[42px]" />
-          </div>
+        <div>
+          <label for="planner-cell-kind" class="block text-xs font-semibold text-slate-700 mb-1">Çalışma Türü</label>
+          <select id="planner-cell-kind" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white min-h-[42px]">
+            <option value="konu">Konu Çalışma</option>
+            <option value="tekrar">Tekrar</option>
+            <option value="soru">Soru Çözme</option>
+            <option value="deneme">Deneme</option>
+          </select>
         </div>
         <label class="flex items-center gap-2.5 cursor-pointer select-none">
           <input id="planner-cell-done" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
@@ -1736,6 +1724,7 @@
       plannerActualMinutes: {},
       dailyRoutines: {},
       routineTemplate: null,
+      routineWeeklyTemplate: null,
       routineStartHour: 6,
       routineEndHour: 23,
       dailyTimer: { running: false, startedAt: 0, accumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], date: '' },
@@ -1763,6 +1752,7 @@
     let formGenelBlankDraft = {};
     let genelTopicSubjectFilter = 'all';
     let activePlannerCell = null;
+    let plannerSubTab = 'weekly';
     let routineSelectedDate = '';
     let activeRoutineModal = null;
     let testFinishPanelOpen = false;
@@ -2296,14 +2286,6 @@
         }
       }
 
-      const btnRoutine = document.getElementById('btn-routine');
-      if (btnRoutine) {
-        if (state.viewMode === 'routine') {
-          btnRoutine.className = 'px-3 py-2 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-sm font-bold flex items-center gap-1.5 min-h-[40px] shadow-sm';
-        } else {
-          btnRoutine.className = 'px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center gap-1.5 min-h-[40px]';
-        }
-      }
 
       const btnChecklist = document.getElementById('btn-checklist');
       if (state.viewMode === 'checklist') {
@@ -4176,6 +4158,25 @@
       yemek:  { label: 'Yemek',  badge: 'bg-amber-100 text-amber-800 border-amber-200',    card: 'border-amber-200 bg-amber-50/40',   icon: 'utensils' }
     };
 
+    function renderPlannerSubTabBar() {
+      const wActive = plannerSubTab !== 'routine';
+      const rActive = plannerSubTab === 'routine';
+      return `
+        <div class="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200">
+          <button type="button" data-planner-subtab="weekly"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition min-h-[38px] flex items-center gap-1.5 ${wActive ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            <span>Haftalık Konu Programı</span>
+          </button>
+          <button type="button" data-planner-subtab="routine"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition min-h-[38px] flex items-center gap-1.5 ${rActive ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+            <i data-lucide="clock-4" class="w-4 h-4"></i>
+            <span>Günlük Rutin (Saatlik Tablo)</span>
+          </button>
+        </div>
+      `;
+    }
+
     function padHour(h) {
       return String(h).padStart(2, '0') + ':00';
     }
@@ -4196,6 +4197,7 @@
       const nowHour = nowObj.getHours();
       const nowMins = nowHour * 60 + nowObj.getMinutes();
 
+      const hasWeeklyTemplate = Boolean(state.routineWeeklyTemplate && Object.values(state.routineWeeklyTemplate).some(d => d && Array.isArray(d.blocks) && d.blocks.length));
       const hasSavedTemplate = Boolean(state.routineTemplate && Array.isArray(state.routineTemplate.blocks) && state.routineTemplate.blocks.length);
 
       // Selected day for Mini Günlük (defaults to today or first day of week)
@@ -4203,6 +4205,9 @@
 
       return `
         <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            ${renderPlannerSubTabBar()}
+          </div>
           <!-- Top Bar -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
@@ -4236,11 +4241,11 @@
 
               <button type="button" id="btn-routine-apply-template"
                 class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold min-h-[40px]">
-                ${hasSavedTemplate ? 'Şablonumu Haftaya Uygula' : 'Örnek Rutin Yükle'}
+                ${hasWeeklyTemplate ? 'Haftalık Şablonu Uygula' : (hasSavedTemplate ? 'Şablonumu Haftaya Uygula' : 'Örnek Rutin Yükle')}
               </button>
-              <button type="button" id="btn-routine-save-template" title="Bugünün saat düzenini varsayılan şablon yap"
+              <button type="button" id="btn-routine-save-template" title="Bu 7 günlük haftalık rutin düzenini şablon olarak kaydet"
                 class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold min-h-[40px]">
-                Bugünü Şablon Yap
+                ${hasWeeklyTemplate ? '✓ Haftalık Şablonu Güncelle' : 'Bu Haftayı Şablon Yap'}
               </button>
               <button type="button" id="btn-routine-clear-week"
                 class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold min-h-[40px]">
@@ -4419,8 +4424,15 @@
       const quote = MOTIVATION_QUOTES[(state.plannerQuoteIdx || 0) % MOTIVATION_QUOTES.length];
       const streak = getStudyStreak();
 
+      if (plannerSubTab === 'routine') {
+        return renderDailyRoutineView();
+      }
+
       return `
         <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            ${renderPlannerSubTabBar()}
+          </div>
           <!-- Top Bar: Tarih Aralığı Seçimi (Weekly Planner yerine Türkçe Tarih!) -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
@@ -4429,7 +4441,7 @@
               </div>
               <div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${formatTurkishRange(startIso)}</h2>
-                <p class="text-xs text-slate-500">Günlük ${Number(state.dailyTargetHours || 9)} Saat Hedefli Haftalık Konu &amp; Branş Deneme Programı</p>
+                <p class="text-xs text-slate-500">Haftalık Konu &amp; Branş Deneme Programı</p>
               </div>
             </div>
 
@@ -4590,7 +4602,7 @@
                           <div class="text-[11px] font-medium text-slate-500 mt-0.5">${d.shortDate}</div>
                           ${isOff
                             ? `<div class="mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-900">☕ OFF DAY</div>`
-                            : (!isGenel && dayMins > 0 ? `<div class="mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${dayMins >= (Number(state.dailyTargetHours || 9) * 60 * 0.85) ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-700'}">${formatMinutesToHours(dayMins)}</div>` : '')}
+                            : ''}
                           ${(() => {
                             const actMins = (state.plannerActualMinutes || {})[d.isoDate];
                             if (!actMins) return '';
@@ -4721,8 +4733,7 @@
                                     </div>
                                     <span class="block text-[11px] font-semibold leading-snug line-clamp-3 ${cell.done ? 'line-through opacity-80' : ''}">${escapeHtml(cell.text)}</span>
                                   </div>
-                                  <div class="flex items-center justify-between gap-1 mt-1.5">
-                                    <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-white/75 text-slate-700">${Number(cell.minutes || estimateTopicMinutes(sub.id, cell.text))} dk</span>
+                                  <div class="flex items-center justify-end gap-1 mt-1.5">
                                     ${cell.done
                                       ? `<span class="text-[10px] font-bold text-emerald-800">✓ Bitti</span>`
                                       : (isFuture
@@ -5156,12 +5167,10 @@
                 const [sId, dStr] = cKey.split('__');
                 if (Number(dStr) !== todayPlanDay.idx) return;
                 const subObj = PLANNER_TRIAL_ROWS.find(r => r.id === sId) || getSubject(sId);
-                const mins = Number(cVal.minutes || estimateTopicMinutes(sId, cVal.text));
                 plannerOptions.push({
                   key: cKey,
                   done: Boolean(cVal.done),
-                  minutes: mins,
-                  label: `${subObj ? subObj.shortName : sId}: ${cVal.text} (${mins} dk)`
+                  label: `${subObj ? subObj.shortName : sId}: ${cVal.text}`
                 });
               });
             }
@@ -5943,10 +5952,9 @@
         container.innerHTML = renderSettingsView();
       } else if (state.viewMode === 'checklist') {
         container.innerHTML = renderChecklistView();
-      } else if (state.viewMode === 'planner') {
+      } else if (state.viewMode === 'planner' || state.viewMode === 'routine') {
+        if (state.viewMode === 'routine') { state.viewMode = 'planner'; plannerSubTab = 'routine'; }
         container.innerHTML = renderPlannerView();
-      } else if (state.viewMode === 'routine') {
-        container.innerHTML = renderDailyRoutineView();
       } else if (state.viewMode === 'timer') {
         container.innerHTML = renderTimerView();
       } else if (state.viewMode === 'tests') {
@@ -6615,12 +6623,6 @@
         renderApp();
       });
 
-      document.getElementById('btn-routine').addEventListener('click', () => {
-        state.viewMode = state.viewMode === 'routine' ? 'subject' : 'routine';
-        saveState();
-        renderApp();
-      });
-
       document.getElementById('btn-planner').addEventListener('click', () => {
         const enteringPlanner = state.viewMode !== 'planner';
         state.viewMode = enteringPlanner ? 'planner' : 'subject';
@@ -6772,6 +6774,12 @@
           return;
         }
 
+        const subTabBtn = e.target.closest('[data-planner-subtab]');
+        if (subTabBtn) {
+          plannerSubTab = subTabBtn.dataset.plannerSubtab;
+          renderApp();
+          return;
+        }
         if (e.target.closest('#btn-routine-prev-week')) {
           const d = new Date((state.plannerStartDate || getMondayOfWeek()) + 'T12:00:00');
           d.setDate(d.getDate() - 7);
@@ -6791,15 +6799,20 @@
         if (e.target.closest('#btn-routine-apply-template')) {
           const startIso = normalizePlannerWeekStart(state.plannerStartDate);
           const days = getWeekDayDates(startIso);
-          const tpl = (state.routineTemplate && Array.isArray(state.routineTemplate.blocks) && state.routineTemplate.blocks.length)
+          const weeklyTpl = state.routineWeeklyTemplate;
+          const hasWeekly = Boolean(weeklyTpl && Object.values(weeklyTpl).some(d => d && Array.isArray(d.blocks) && d.blocks.length));
+          const fallbackTpl = (state.routineTemplate && Array.isArray(state.routineTemplate.blocks) && state.routineTemplate.blocks.length)
             ? state.routineTemplate
             : getDefaultRoutineTemplate();
+          let appliedDays = 0;
           days.forEach((d, dIdx) => {
             const r = getRoutineForDate(d.isoDate);
-            r.wakeTime = tpl.wakeTime || '06:30';
-            r.sleepTime = tpl.sleepTime || '23:00';
+            const dayTpl = hasWeekly ? weeklyTpl[String(dIdx)] : fallbackTpl;
+            if (!dayTpl || !Array.isArray(dayTpl.blocks) || !dayTpl.blocks.length) return;
             if (!r.blocks.length) {
-              r.blocks = tpl.blocks.map((b, idx) => ({
+              r.wakeTime = dayTpl.wakeTime || '06:30';
+              r.sleepTime = dayTpl.sleepTime || '23:00';
+              r.blocks = dayTpl.blocks.map((b, idx) => ({
                 id: 'rt-' + Date.now() + '-' + dIdx + '-' + idx,
                 start: b.start,
                 end: b.end,
@@ -6808,28 +6821,40 @@
                 note: b.note || '',
                 done: false
               }));
+              appliedDays++;
             }
           });
           saveState();
           renderApp();
-          showToast(state.routineTemplate ? 'Şablonun haftadaki boş günlere uygulandı!' : 'Örnek YKS günlük rutini haftaya yüklendi!');
+          if (appliedDays === 0) {
+            showToast('Bu haftadaki tüm günlerde zaten blok var. Önce "Haftayı Temizle" yapabilirsin.');
+          } else {
+            showToast(hasWeekly ? `Haftalık şablonun ${appliedDays} boş güne uygulandı!` : (state.routineTemplate ? 'Şablonun haftadaki boş günlere uygulandı!' : 'Örnek YKS günlük rutini haftaya yüklendi!'));
+          }
           return;
         }
         if (e.target.closest('#btn-routine-save-template')) {
-          const todayIso = getLocalTodayIso();
-          const r = getRoutineForDate(todayIso);
-          if (!r.blocks.length) {
-            showToast('Şablon kaydetmek için önce bugüne en az 1 blok ekle.');
+          const startIso = normalizePlannerWeekStart(state.plannerStartDate);
+          const days = getWeekDayDates(startIso);
+          const weeklyMap = {};
+          let totalBlocks = 0;
+          days.forEach((d, dIdx) => {
+            const r = getRoutineForDate(d.isoDate);
+            weeklyMap[String(dIdx)] = {
+              wakeTime: r.wakeTime || '07:00',
+              sleepTime: r.sleepTime || '23:00',
+              blocks: (r.blocks || []).map(b => ({ start: b.start, end: b.end, type: b.type || 'etut', title: b.title, note: b.note || '' }))
+            };
+            totalBlocks += (r.blocks || []).length;
+          });
+          if (totalBlocks === 0) {
+            showToast('Haftalık şablon kaydetmek için önce bu haftaya en az 1 blok ekle.');
             return;
           }
-          state.routineTemplate = {
-            wakeTime: r.wakeTime || '07:00',
-            sleepTime: r.sleepTime || '23:00',
-            blocks: r.blocks.map(b => ({ start: b.start, end: b.end, type: b.type, title: b.title, note: b.note || '' }))
-          };
+          state.routineWeeklyTemplate = weeklyMap;
           saveState();
           renderApp();
-          showToast('Bugünkü saat düzenin varsayılan şablon olarak kaydedildi!');
+          showToast('Bu haftanın 7 günlük saat düzeni haftalık şablon olarak kaydedildi!');
           return;
         }
         if (e.target.closest('#btn-routine-clear-week')) {
@@ -7415,7 +7440,6 @@
           const cur = (state.plannerData[weekKey] && state.plannerData[weekKey][cellKey]) || { text: '', done: false };
           document.getElementById('planner-cell-text').value = cur.text || '';
           document.getElementById('planner-cell-kind').value = inferPlannerCellKind(subId, cur.text || '', cur.kind);
-          document.getElementById('planner-cell-minutes').value = cur.minutes || (cur.text ? estimateTopicMinutes(subId, cur.text) : 60);
           document.getElementById('planner-cell-done').checked = Boolean(cur.done);
           document.getElementById('planner-cell-modal').classList.remove('hidden');
           return;
@@ -7557,7 +7581,6 @@
           const txtEl = document.getElementById('planner-cell-text');
           txtEl.value = txtEl.value.trim() ? `${txtEl.value.trim()} + ${e.target.value}` : e.target.value;
           if (activePlannerCell) {
-            document.getElementById('planner-cell-minutes').value = estimateTopicMinutes(activePlannerCell.subId, txtEl.value);
             document.getElementById('planner-cell-kind').value = inferPlannerCellKind(activePlannerCell.subId, txtEl.value);
           }
         }
@@ -7578,7 +7601,7 @@
         if (!state.plannerData[weekKey]) state.plannerData[weekKey] = {};
         const txt = document.getElementById('planner-cell-text').value.trim();
         const kind = document.getElementById('planner-cell-kind').value || inferPlannerCellKind(activePlannerCell.subId, txt);
-        const mins = Number(document.getElementById('planner-cell-minutes').value || 0) || estimateTopicMinutes(activePlannerCell.subId, txt);
+        const mins = estimateTopicMinutes(activePlannerCell.subId, txt);
         const done = document.getElementById('planner-cell-done').checked;
         if (txt) {
           const prev = state.plannerData[weekKey][activePlannerCell.cellKey] || {};
@@ -8283,25 +8306,7 @@
         }
         if (e.target.id === 'pomo-planner-task-select') {
           const p = state.pomodoro || (state.pomodoro = { running: false, startedAt: 0, accumulatedMs: 0, phase: 'focus', focusMins: 25, breakMins: 5, longBreakMins: 15, completedCycles: 0 });
-          const cKey = e.target.value || '';
-          p.selectedCellKey = cKey;
-          if (cKey) {
-            const wKey = normalizePlannerWeekStart(getLocalTodayIso());
-            const cell = ((state.plannerData || {})[wKey] || {})[cKey];
-            if (cell) {
-              const [sId] = cKey.split('__');
-              const mins = Number(cell.minutes || estimateTopicMinutes(sId, cell.text || ''));
-              if (mins > 0) {
-                pauseDailyTimerIfRunning(Date.now());
-                p.focusMins = mins;
-                p.phase = 'focus';
-                p.running = false;
-                p.startedAt = 0;
-                p.accumulatedMs = 0;
-                showToast(`Pomodoro süresi programdaki ${mins} dk ile eşitlendi!`);
-              }
-            }
-          }
+          p.selectedCellKey = e.target.value || '';
           saveState();
           renderApp();
           return;
@@ -8844,6 +8849,7 @@
           state.plannerActualMinutes = {};
           state.dailyRoutines = {};
           state.routineTemplate = null;
+          state.routineWeeklyTemplate = null;
           state.studentName = '';
           state.track = null;
           saveState();
