@@ -435,6 +435,11 @@
           <i data-lucide="clipboard-check" class="w-4 h-4"></i>
           <span>Testler</span>
         </button>
+        <button id="btn-checker" type="button"
+          class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
+          <i data-lucide="scan-line" class="w-4 h-4"></i>
+          <span>Deneme Kontrol</span>
+        </button>
         <button id="btn-settings" type="button"
           class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold flex items-center gap-1.5 min-h-[40px]">
           <i data-lucide="settings" class="w-4 h-4"></i>
@@ -1696,6 +1701,17 @@
       plannerActualMinutes: {},
       dailyMoods: {},
       plannerHiddenTrialSlots: [],
+      examChecker: {
+        mode: 'tyt-genel',
+        bransSubjectId: 'tyt-turkce',
+        bransCount: 40,
+        title: '',
+        step: 'student',
+        studentAns: {},
+        keyAns: {},
+        resultFilter: 'all',
+        activeQ: 1
+      },
       dailyTimer: { running: false, startedAt: 0, accumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], date: '' },
       examTimer: { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], targetMins: 165, laps: [] },
       testTimer: { running: false, startedAt: 0, accumulatedMs: 0, qStartedAt: 0, qAccumulatedMs: 0, pausedAt: 0, totalBreakMs: 0, breaks: [], subjectId: 'tyt-turkce', topicNote: '', laps: [] },
@@ -2251,6 +2267,15 @@
           btnTests.className = 'px-3 py-2 rounded-xl border border-teal-600 bg-teal-600 text-white text-sm font-bold flex items-center gap-1.5 min-h-[40px] shadow-sm';
         } else {
           btnTests.className = 'px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]';
+        }
+      }
+
+      const btnChecker = document.getElementById('btn-checker');
+      if (btnChecker) {
+        if (state.viewMode === 'checker') {
+          btnChecker.className = 'px-3 py-2 rounded-xl border border-rose-600 bg-rose-600 text-white text-sm font-bold flex items-center gap-1.5 min-h-[40px] shadow-sm';
+        } else {
+          btnChecker.className = 'px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-sm font-bold flex items-center gap-1.5 min-h-[40px]';
         }
       }
 
@@ -6067,6 +6092,409 @@
       `;
     }
 
+    function ensureExamChecker() {
+      if (!state.examChecker || typeof state.examChecker !== 'object') {
+        state.examChecker = {
+          mode: 'tyt-genel',
+          bransSubjectId: 'tyt-turkce',
+          bransCount: 40,
+          title: '',
+          step: 'student',
+          studentAns: {},
+          keyAns: {},
+          resultFilter: 'all',
+          activeQ: 1
+        };
+      }
+      const ec = state.examChecker;
+      if (!ec.studentAns) ec.studentAns = {};
+      if (!ec.keyAns) ec.keyAns = {};
+      if (!ec.step) ec.step = 'student';
+      if (!ec.resultFilter) ec.resultFilter = 'all';
+      if (!ec.activeQ || ec.activeQ < 1) ec.activeQ = 1;
+      return ec;
+    }
+
+    function getCheckerBransOptions() {
+      return [
+        { id: 'tyt-turkce', label: 'TYT Türkçe', count: 40, level: 'tyt' },
+        { id: 'tyt-sosyal', label: 'TYT Sosyal Bilimler', count: 20, level: 'tyt' },
+        { id: 'tyt-matematik', label: 'TYT Matematik', count: 40, level: 'tyt' },
+        { id: 'tyt-problemler', label: 'TYT Problemler', count: 12, level: 'tyt' },
+        { id: 'geometri', label: 'Geometri', count: 10, level: 'tyt' },
+        { id: 'tyt-fen', label: 'TYT Fen Bilimleri', count: 20, level: 'tyt' },
+        { id: 'ayt-matematik', label: 'AYT Matematik', count: 40, level: 'ayt' },
+        { id: 'ayt-fizik', label: 'AYT Fizik', count: 14, level: 'ayt' },
+        { id: 'ayt-kimya', label: 'AYT Kimya', count: 13, level: 'ayt' },
+        { id: 'ayt-biyoloji', label: 'AYT Biyoloji', count: 13, level: 'ayt' },
+        { id: 'ayt-edebiyat', label: 'AYT Edebiyat', count: 24, level: 'ayt' },
+        { id: 'ayt-tarih1', label: 'AYT Tarih-1', count: 10, level: 'ayt' },
+        { id: 'ayt-cografya1', label: 'AYT Coğrafya-1', count: 6, level: 'ayt' }
+      ];
+    }
+
+    function getCheckerSections(ec) {
+      if (ec.mode === 'tyt-genel') {
+        return [
+          { key: 'tyt-turkce', label: 'Türkçe', subNote: '1–40', start: 1, end: 40, color: 'indigo' },
+          { key: 'tyt-sosyal', label: 'Sosyal Bilimler', subNote: 'Tarih 5 • Coğrafya 5 • Felsefe 5 • Din 5', start: 41, end: 60, color: 'amber' },
+          { key: 'tyt-matematik', label: 'Temel Matematik', subNote: '61–100 (Matematik & Geometri)', start: 61, end: 100, color: 'sky' },
+          { key: 'tyt-fen', label: 'Fen Bilimleri', subNote: 'Fizik 7 • Kimya 7 • Biyoloji 6', start: 101, end: 120, color: 'emerald' }
+        ];
+      }
+      if (ec.mode === 'ayt-genel') {
+        const tr = state.track || 'sayisal';
+        if (tr === 'esit_agirlik') {
+          return [
+            { key: 'ayt-matematik', label: 'AYT Matematik', subNote: '1–40', start: 1, end: 40, color: 'sky' },
+            { key: 'ayt-edebiyat', label: 'Türk Dili ve Edebiyatı - Sosyal-1', subNote: 'Edebiyat 24 • Tarih-1 10 • Coğrafya-1 6', start: 41, end: 80, color: 'rose' }
+          ];
+        }
+        if (tr === 'sozel') {
+          return [
+            { key: 'ayt-edebiyat', label: 'Türk Dili ve Edebiyatı - Sosyal-1', subNote: 'Edebiyat 24 • Tarih-1 10 • Coğrafya-1 6', start: 1, end: 40, color: 'rose' },
+            { key: 'ayt-tarih2', label: 'Sosyal Bilimler-2', subNote: 'Tarih-2 11 • Coğ-2 11 • Felsefe 12 • Din 6', start: 41, end: 80, color: 'amber' }
+          ];
+        }
+        return [
+          { key: 'ayt-matematik', label: 'AYT Matematik', subNote: '1–40', start: 1, end: 40, color: 'sky' },
+          { key: 'ayt-fizik', label: 'AYT Fen Bilimleri', subNote: 'Fizik 14 (41–54) • Kimya 13 (55–67) • Biyoloji 13 (68–80)', start: 41, end: 80, color: 'emerald', subSplits: [
+            { key: 'ayt-fizik', label: 'AYT Fizik', start: 41, end: 54 },
+            { key: 'ayt-kimya', label: 'AYT Kimya', start: 55, end: 67 },
+            { key: 'ayt-biyoloji', label: 'AYT Biyoloji', start: 68, end: 80 }
+          ]}
+        ];
+      }
+      const bOpts = getCheckerBransOptions();
+      const bObj = bOpts.find(x => x.id === ec.bransSubjectId) || bOpts[0];
+      const cnt = Math.max(1, Math.min(120, Number(ec.bransCount || bObj.count || 20)));
+      return [{ key: bObj.id, label: bObj.label, subNote: `1–${cnt} Soru`, start: 1, end: cnt, color: 'violet' }];
+    }
+
+    function computeCheckerResults(ec) {
+      const sections = getCheckerSections(ec);
+      const totalQ = sections.reduce((sum, s) => sum + (s.end - s.start + 1), 0);
+      const details = [];
+      let totalCorrect = 0, totalWrong = 0, totalBlank = 0;
+
+      const secSummary = [];
+      sections.forEach(sec => {
+        const subParts = Array.isArray(sec.subSplits) && sec.subSplits.length > 0 ? sec.subSplits : [sec];
+        subParts.forEach(sp => {
+          let c = 0, w = 0, b = 0;
+          for (let q = sp.start; q <= sp.end; q++) {
+            const sAns = (ec.studentAns[q] || '').toUpperCase();
+            const kAns = (ec.keyAns[q] || '').toUpperCase();
+            let status = 'blank';
+            if (!sAns) {
+              b++;
+              status = 'blank';
+            } else if (!kAns) {
+              status = 'nokey';
+            } else if (sAns === kAns) {
+              c++;
+              status = 'correct';
+            } else {
+              w++;
+              status = 'wrong';
+            }
+            details.push({ q, sectionLabel: sp.label, student: sAns, key: kAns, status });
+          }
+          totalCorrect += c;
+          totalWrong += w;
+          totalBlank += b;
+          secSummary.push({ key: sp.key, label: sp.label, total: sp.end - sp.start + 1, correct: c, wrong: w, blank: b, net: +(c - w / 4).toFixed(2) });
+        });
+      });
+      return {
+        totalQ,
+        correct: totalCorrect,
+        wrong: totalWrong,
+        blank: totalBlank,
+        net: +(totalCorrect - totalWrong / 4).toFixed(2),
+        sections: secSummary,
+        details
+      };
+    }
+
+    function renderCheckerView() {
+      const ec = ensureExamChecker();
+      const sections = getCheckerSections(ec);
+      const totalQ = sections.reduce((sum, s) => sum + (s.end - s.start + 1), 0);
+      const activeMap = ec.step === 'key' ? ec.keyAns : ec.studentAns;
+      let filledCount = 0;
+      for (let q = 1; q <= totalQ; q++) {
+        if (activeMap[q]) filledCount++;
+      }
+      const studentFilled = (() => { let n = 0; for (let q = 1; q <= totalQ; q++) if (ec.studentAns[q]) n++; return n; })();
+      const keyFilled = (() => { let n = 0; for (let q = 1; q <= totalQ; q++) if (ec.keyAns[q]) n++; return n; })();
+      const opts = ['A', 'B', 'C', 'D', 'E'];
+      const bOpts = getCheckerBransOptions();
+
+      const headerBanner = `
+        <div class="bg-gradient-to-r from-rose-600 to-indigo-700 text-white p-5 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+              <i data-lucide="scan-line" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-extrabold tracking-tight">Deneme Kontrol (Optik Form)</h2>
+              <p class="text-xs sm:text-sm text-rose-100">Önce kendi işaretlemelerini gir, sonra cevap anahtarını işaretle — sıfır karışıklık, sıfır kopya!</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-checker-reset"
+              class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 min-h-[38px]">
+              Formu Temizle
+            </button>
+          </div>
+        </div>
+      `;
+
+      const controlsCard = `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-checker-mode="tyt-genel"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold border transition min-h-[38px] ${ec.mode === 'tyt-genel' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              TYT Genel (120 Soru)
+            </button>
+            <button type="button" data-checker-mode="ayt-genel"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold border transition min-h-[38px] ${ec.mode === 'ayt-genel' ? 'bg-violet-600 text-white border-violet-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              AYT Genel (80 Soru)
+            </button>
+            <button type="button" data-checker-mode="brans"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold border transition min-h-[38px] ${ec.mode === 'brans' ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              Branş Denemesi
+            </button>
+            <input id="checker-title-input" type="text" value="${escapeHtml(ec.title || '')}"
+              placeholder="Deneme adı (örn: Özdebir TYT-3)"
+              class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white min-h-[38px]" />
+          </div>
+
+          ${ec.mode === 'brans' ? `
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+              <select id="checker-brans-subject" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white min-h-[38px]">
+                ${bOpts.map(b => `<option value="${b.id}" ${ec.bransSubjectId === b.id ? 'selected' : ''}>${b.label} (${b.count} soru)</option>`).join('')}
+              </select>
+              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                <span>Soru Sayısı:</span>
+                <input id="checker-brans-count" type="number" min="1" max="120" value="${Math.max(1, Math.min(120, Number(ec.bransCount || 40)))}"
+                  class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white text-center min-h-[38px]" />
+              </label>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+            <button type="button" data-checker-step="student"
+              class="p-2.5 rounded-xl border text-left transition ${ec.step === 'student' ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              <span class="text-[10px] font-bold uppercase opacity-80 block">Adım 1</span>
+              <span class="text-xs sm:text-sm font-extrabold block">Kendi İşaretlerin</span>
+              <span class="text-[10px] font-semibold opacity-90">${studentFilled}/${totalQ} dolu</span>
+            </button>
+            <button type="button" data-checker-step="key"
+              class="p-2.5 rounded-xl border text-left transition ${ec.step === 'key' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              <span class="text-[10px] font-bold uppercase opacity-80 block">Adım 2</span>
+              <span class="text-xs sm:text-sm font-extrabold block">Cevap Anahtarı</span>
+              <span class="text-[10px] font-semibold opacity-90">${keyFilled}/${totalQ} dolu</span>
+            </button>
+            <button type="button" data-checker-step="result"
+              class="p-2.5 rounded-xl border text-left transition ${ec.step === 'result' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              <span class="text-[10px] font-bold uppercase opacity-80 block">Adım 3</span>
+              <span class="text-xs sm:text-sm font-extrabold block">Kontrol &amp; Sonuç</span>
+              <span class="text-[10px] font-semibold opacity-90">Doğru / Yanlış</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      let bodyHtml = '';
+      if (ec.step === 'student' || ec.step === 'key') {
+        const isKey = ec.step === 'key';
+        const stepTitle = isKey ? 'Cevap Anahtarını İşaretle' : 'Kendi Cevaplarını İşaretle';
+        const stepDesc = isKey
+          ? 'Kendi işaretlemelerin bu ekranda gizli tutulur. Sırayla cevap anahtarını gir.'
+          : 'Cevap anahtarına bakmadan önce kitapçıktaki işaretlemelerini alt alta gir.';
+        const accentBtn = isKey ? 'bg-amber-500 border-amber-500 text-white shadow-sm' : 'bg-sky-600 border-sky-600 text-white shadow-sm';
+        const activeRowCls = isKey ? 'bg-amber-50/80 ring-2 ring-amber-400' : 'bg-sky-50/80 ring-2 ring-sky-400';
+
+        bodyHtml = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 ${isKey ? 'bg-amber-50/60' : 'bg-sky-50/60'}">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">${stepTitle}</h3>
+                <p class="text-xs text-slate-600">${stepDesc} <span class="hidden sm:inline font-semibold">(Klavye: A–E işaretler ve aşağı iner, Boşluk temizler, ↑/↓ gezer)</span></p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isKey ? 'bg-amber-200 text-amber-900' : 'bg-sky-200 text-sky-900'}">${filledCount} / ${totalQ}</span>
+            </div>
+
+            <div class="divide-y divide-slate-100 max-h-[68vh] overflow-y-auto">
+              ${sections.map(sec => {
+                const rows = [];
+                for (let q = sec.start; q <= sec.end; q++) {
+                  const val = activeMap[q] || '';
+                  const isAct = ec.activeQ === q;
+                  rows.push(`
+                    <div data-checker-row="${q}"
+                      class="px-4 py-2 flex items-center justify-between gap-3 transition cursor-pointer ${isAct ? activeRowCls : 'hover:bg-slate-50'}">
+                      <span class="w-10 text-xs font-extrabold ${isAct ? 'text-slate-900' : 'text-slate-500'} shrink-0">${q}.</span>
+                      <div class="flex items-center gap-1.5 sm:gap-2">
+                        ${opts.map(opt => {
+                          const selected = val === opt;
+                          return `
+                            <button type="button" data-checker-q="${q}" data-checker-opt="${opt}"
+                              class="w-9 h-9 sm:w-10 sm:h-10 rounded-full border text-xs sm:text-sm font-extrabold transition ${selected ? accentBtn : 'bg-white border-slate-300 text-slate-700 hover:border-slate-500'}">
+                              ${opt}
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>
+                      <button type="button" data-checker-clear="${q}" title="Boş bırak"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${!val ? 'bg-slate-100 border-slate-200 text-slate-400' : 'bg-white border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-600'}">
+                        Boş
+                      </button>
+                    </div>
+                  `);
+                }
+                return `
+                  <div class="sticky top-0 z-10 px-4 py-2.5 bg-slate-100 border-y border-slate-200 flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wide text-slate-800">${escapeHtml(sec.label)}</span>
+                    <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(sec.subNote)}</span>
+                  </div>
+                  ${rows.join('')}
+                `;
+              }).join('')}
+            </div>
+
+            <div class="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+              ${isKey ? `
+                <button type="button" data-checker-step="student"
+                  class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold min-h-[42px]">
+                  ← İşaretlemelere Dön
+                </button>
+                <button type="button" data-checker-step="result"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold min-h-[42px] shadow-sm ml-auto">
+                  Sonuçları Gör &amp; Kontrol Et →
+                </button>
+              ` : `
+                <span class="text-xs text-slate-500">İşaretlemelerin otomatik kaydediliyor.</span>
+                <button type="button" data-checker-step="key"
+                  class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold min-h-[42px] shadow-sm ml-auto">
+                  Adım 2: Cevap Anahtarına Geç →
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      } else {
+        const res = computeCheckerResults(ec);
+        const filteredDetails = res.details.filter(d => {
+          if (ec.resultFilter === 'wrong') return d.status === 'wrong';
+          if (ec.resultFilter === 'blank') return d.status === 'blank';
+          return true;
+        });
+
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
+                <p class="text-[11px] font-bold uppercase text-emerald-700">Doğru</p>
+                <p class="text-2xl font-extrabold text-emerald-900 mt-0.5">${res.correct}</p>
+              </div>
+              <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-center">
+                <p class="text-[11px] font-bold uppercase text-rose-700">Yanlış</p>
+                <p class="text-2xl font-extrabold text-rose-900 mt-0.5">${res.wrong}</p>
+              </div>
+              <div class="bg-slate-100 border border-slate-200 rounded-2xl p-4 text-center">
+                <p class="text-[11px] font-bold uppercase text-slate-600">Boş</p>
+                <p class="text-2xl font-extrabold text-slate-900 mt-0.5">${res.blank}</p>
+              </div>
+              <div class="bg-indigo-600 text-white rounded-2xl p-4 text-center shadow-sm">
+                <p class="text-[11px] font-bold uppercase text-indigo-100">Toplam Net</p>
+                <p class="text-2xl font-extrabold mt-0.5">${res.net}</p>
+              </div>
+            </div>
+
+            ${res.sections.length > 1 ? `
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 class="text-xs font-extrabold uppercase text-slate-500 mb-3">Ders Bazlı Sonuç</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  ${res.sections.map(s => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <p class="text-xs font-extrabold text-slate-900">${escapeHtml(s.label)}</p>
+                      <p class="text-[11px] font-semibold text-slate-600 mt-1">${s.correct}D • ${s.wrong}Y • ${s.blank}B</p>
+                      <p class="text-sm font-extrabold text-indigo-700 mt-0.5">${s.net} net</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-checker-filter="all"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold border ${ec.resultFilter === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">
+                    Tümü (${res.totalQ})
+                  </button>
+                  <button type="button" data-checker-filter="wrong"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold border ${ec.resultFilter === 'wrong' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200'}">
+                    Sadece Yanlışlar (${res.wrong})
+                  </button>
+                  <button type="button" data-checker-filter="blank"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold border ${ec.resultFilter === 'blank' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-800 border-amber-200'}">
+                    Sadece Boşlar (${res.blank})
+                  </button>
+                </div>
+                <button type="button" id="btn-checker-save-exam"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold min-h-[38px] shadow-sm">
+                  + Denemelere Kaydet
+                </button>
+              </div>
+
+              <div class="max-h-[60vh] overflow-y-auto">
+                <table class="w-full text-xs sm:text-sm">
+                  <thead class="bg-slate-50 border-b border-slate-200 sticky top-0">
+                    <tr class="text-left text-[11px] font-bold uppercase text-slate-500">
+                      <th class="px-4 py-2.5">Soru</th>
+                      <th class="px-4 py-2.5">Ders</th>
+                      <th class="px-4 py-2.5 text-center">Senin</th>
+                      <th class="px-4 py-2.5 text-center">Anahtar</th>
+                      <th class="px-4 py-2.5 text-right">Durum</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${filteredDetails.length === 0 ? `
+                      <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500 font-medium">Bu filtrede soru bulunmuyor.</td></tr>
+                    ` : filteredDetails.map(d => {
+                      const rowBg = d.status === 'correct' ? 'bg-emerald-50/40' : (d.status === 'wrong' ? 'bg-rose-50/60' : '');
+                      const badge = d.status === 'correct'
+                        ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">✓ Doğru</span>'
+                        : (d.status === 'wrong'
+                            ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 font-extrabold text-[11px]">✗ Yanlış</span>'
+                            : (d.status === 'blank'
+                                ? '<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-[11px]">○ Boş</span>'
+                                : '<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">Anahtar Yok</span>'));
+                      return `
+                        <tr class="${rowBg}">
+                          <td class="px-4 py-2 font-extrabold text-slate-800">${d.q}.</td>
+                          <td class="px-4 py-2 text-slate-600 font-medium">${escapeHtml(d.sectionLabel)}</td>
+                          <td class="px-4 py-2 text-center font-extrabold ${d.status === 'wrong' ? 'text-rose-700' : 'text-slate-900'}">${d.student || '—'}</td>
+                          <td class="px-4 py-2 text-center font-extrabold text-indigo-700">${d.key || '—'}</td>
+                          <td class="px-4 py-2 text-right">${badge}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `<div class="space-y-4">${headerBanner}${controlsCard}${bodyHtml}</div>`;
+    }
+
     function renderApp() {
       applyTheme();
       renderHeader();
@@ -6084,6 +6512,8 @@
         container.innerHTML = renderTimerView();
       } else if (state.viewMode === 'tests') {
         container.innerHTML = renderTestsView();
+      } else if (state.viewMode === 'checker') {
+        container.innerHTML = renderCheckerView();
       } else {
         container.innerHTML = renderSubjectView();
       }
@@ -6929,6 +7359,12 @@
         renderApp();
       });
 
+      document.getElementById('btn-checker').addEventListener('click', () => {
+        state.viewMode = state.viewMode === 'checker' ? 'subject' : 'checker';
+        saveState();
+        renderApp();
+      });
+
       document.getElementById('btn-planner').addEventListener('click', () => {
         const enteringPlanner = state.viewMode !== 'planner';
         state.viewMode = enteringPlanner ? 'planner' : 'subject';
@@ -7179,6 +7615,121 @@
         if (smdBtn) {
           moodSelectedDate = smdBtn.dataset.selectMoodDate;
           renderApp();
+          return;
+        }
+        const chkModeBtn = e.target.closest('[data-checker-mode]');
+        if (chkModeBtn) {
+          const ec = ensureExamChecker();
+          ec.mode = chkModeBtn.dataset.checkerMode;
+          ec.activeQ = 1;
+          saveState();
+          renderApp();
+          return;
+        }
+        const chkStepBtn = e.target.closest('[data-checker-step]');
+        if (chkStepBtn) {
+          const ec = ensureExamChecker();
+          ec.step = chkStepBtn.dataset.checkerStep;
+          ec.activeQ = 1;
+          saveState();
+          renderApp();
+          return;
+        }
+        const chkOptBtn = e.target.closest('[data-checker-q][data-checker-opt]');
+        if (chkOptBtn) {
+          const ec = ensureExamChecker();
+          const q = Number(chkOptBtn.dataset.checkerQ);
+          const opt = chkOptBtn.dataset.checkerOpt;
+          const map = ec.step === 'key' ? ec.keyAns : ec.studentAns;
+          if (map[q] === opt) delete map[q]; else map[q] = opt;
+          const totalQ = getCheckerSections(ec).reduce((s, x) => s + (x.end - x.start + 1), 0);
+          ec.activeQ = Math.min(totalQ, q + 1);
+          saveState();
+          renderApp();
+          return;
+        }
+        const chkClearBtn = e.target.closest('[data-checker-clear]');
+        if (chkClearBtn) {
+          const ec = ensureExamChecker();
+          const q = Number(chkClearBtn.dataset.checkerClear);
+          const map = ec.step === 'key' ? ec.keyAns : ec.studentAns;
+          delete map[q];
+          const totalQ = getCheckerSections(ec).reduce((s, x) => s + (x.end - x.start + 1), 0);
+          ec.activeQ = Math.min(totalQ, q + 1);
+          saveState();
+          renderApp();
+          return;
+        }
+        const chkRow = e.target.closest('[data-checker-row]');
+        if (chkRow && !e.target.closest('button')) {
+          const ec = ensureExamChecker();
+          ec.activeQ = Number(chkRow.dataset.checkerRow);
+          saveState();
+          renderApp();
+          return;
+        }
+        const chkFilterBtn = e.target.closest('[data-checker-filter]');
+        if (chkFilterBtn) {
+          const ec = ensureExamChecker();
+          ec.resultFilter = chkFilterBtn.dataset.checkerFilter;
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#btn-checker-reset')) {
+          const ec = ensureExamChecker();
+          ec.studentAns = {};
+          ec.keyAns = {};
+          ec.step = 'student';
+          ec.activeQ = 1;
+          saveState();
+          renderApp();
+          showToast('Optik form temizlendi.');
+          return;
+        }
+        if (e.target.closest('#btn-checker-save-exam')) {
+          const ec = ensureExamChecker();
+          const res = computeCheckerResults(ec);
+          const todayIso = getLocalTodayIso();
+          const title = (ec.title || '').trim() || (ec.mode === 'tyt-genel' ? 'TYT Genel Deneme (Kontrol)' : (ec.mode === 'ayt-genel' ? 'AYT Genel Deneme (Kontrol)' : `${getCheckerBransOptions().find(b => b.id === ec.bransSubjectId)?.label || 'Branş'} Denemesi`));
+          if (ec.mode === 'tyt-genel' || ec.mode === 'ayt-genel') {
+            if (!Array.isArray(state.genelEntries)) state.genelEntries = [];
+            state.genelEntries.push({
+              id: 'chk-genel-' + Date.now(),
+              type: ec.mode === 'tyt-genel' ? 'tyt' : 'ayt',
+              publisher: title,
+              date: todayIso,
+              duration: ec.mode === 'tyt-genel' ? 165 : 180,
+              sections: res.sections.map(s => ({ key: s.key, label: s.label, correct: s.correct, wrong: s.wrong, net: s.net })),
+              wrongTopics: {},
+              blankTopics: {},
+              totalNet: res.net,
+              note: `Deneme Kontrol optik formundan kaydedildi (${res.correct}D ${res.wrong}Y ${res.blank}B).`
+            });
+            saveState();
+            showToast(`${title} (${res.net} net) Genel Denemelere kaydedildi!`);
+          } else {
+            const bObj = getCheckerBransOptions().find(b => b.id === ec.bransSubjectId) || getCheckerBransOptions()[0];
+            state.entries.push({
+              id: 'chk-brans-' + Date.now(),
+              examLevel: bObj.level || 'tyt',
+              subjectId: bObj.id,
+              subBranch: 'all',
+              publisher: title,
+              date: todayIso,
+              total: res.totalQ,
+              correct: res.correct,
+              wrong: res.wrong,
+              blank: res.blank,
+              net: res.net,
+              duration: Math.max(15, res.totalQ),
+              mistakes: {},
+              blanks: {},
+              note: `Deneme Kontrol optik formundan kaydedildi (${res.correct}D ${res.wrong}Y ${res.blank}B).`
+            });
+            saveState();
+            showToast(`${title} (${res.net} net) Branş Denemelerine kaydedildi!`);
+          }
           return;
         }
         const wfBtn = e.target.closest('[data-weak-filter]');
@@ -7667,6 +8218,28 @@
 
       // Planner date & Off Day change
       document.getElementById('app-content').addEventListener('change', (e) => {
+        if (e.target.id === 'checker-title-input') {
+          ensureExamChecker().title = e.target.value;
+          saveState();
+          return;
+        }
+        if (e.target.id === 'checker-brans-subject') {
+          const ec = ensureExamChecker();
+          ec.bransSubjectId = e.target.value;
+          const bObj = getCheckerBransOptions().find(b => b.id === ec.bransSubjectId);
+          if (bObj) ec.bransCount = bObj.count;
+          ec.activeQ = 1;
+          saveState();
+          renderApp();
+          return;
+        }
+        if (e.target.id === 'checker-brans-count') {
+          const ec = ensureExamChecker();
+          ec.bransCount = Math.max(1, Math.min(120, Number(e.target.value || 40)));
+          saveState();
+          renderApp();
+          return;
+        }
         if (e.target.id === 'daily-mood-date' && e.target.value) {
           moodSelectedDate = e.target.value;
           renderApp();
@@ -8418,6 +8991,47 @@
       });
 
       document.addEventListener('keydown', (e) => {
+        if (state.viewMode === 'checker' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement?.tagName || '').toUpperCase())) {
+          const ec = ensureExamChecker();
+          if (ec.step === 'student' || ec.step === 'key') {
+            const totalQ = getCheckerSections(ec).reduce((s, x) => s + (x.end - x.start + 1), 0);
+            const k = (e.key || '').toUpperCase();
+            if (['A', 'B', 'C', 'D', 'E'].includes(k)) {
+              e.preventDefault();
+              const map = ec.step === 'key' ? ec.keyAns : ec.studentAns;
+              map[ec.activeQ] = k;
+              ec.activeQ = Math.min(totalQ, ec.activeQ + 1);
+              saveState();
+              renderApp();
+              document.querySelector(`[data-checker-row="${ec.activeQ}"]`)?.scrollIntoView({ block: 'nearest' });
+              return;
+            }
+            if (e.key === ' ' || e.key === 'Backspace') {
+              e.preventDefault();
+              const map = ec.step === 'key' ? ec.keyAns : ec.studentAns;
+              delete map[ec.activeQ];
+              ec.activeQ = e.key === 'Backspace' ? Math.max(1, ec.activeQ - 1) : Math.min(totalQ, ec.activeQ + 1);
+              saveState();
+              renderApp();
+              document.querySelector(`[data-checker-row="${ec.activeQ}"]`)?.scrollIntoView({ block: 'nearest' });
+              return;
+            }
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              ec.activeQ = Math.min(totalQ, ec.activeQ + 1);
+              renderApp();
+              document.querySelector(`[data-checker-row="${ec.activeQ}"]`)?.scrollIntoView({ block: 'nearest' });
+              return;
+            }
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              ec.activeQ = Math.max(1, ec.activeQ - 1);
+              renderApp();
+              document.querySelector(`[data-checker-row="${ec.activeQ}"]`)?.scrollIntoView({ block: 'nearest' });
+              return;
+            }
+          }
+        }
         if (e.code !== 'Space' && e.code !== 'KeyB') return;
         if (state.viewMode !== 'timer' || (timerSubMode !== 'exam' && timerSubMode !== 'test')) return;
         const active = document.activeElement;
